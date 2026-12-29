@@ -57,8 +57,8 @@ fun HomeScreen(
     Column(
         Modifier.widthIn(max = 640.dp)
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .testTag(HOME_CONTENT_TAG),
+            .testTag(HOME_CONTENT_TAG)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       // One item, so that the sentences take no room while there are none.

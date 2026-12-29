@@ -12,7 +12,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Carries the flow into each new day while the app is in use: at once for today, and again when the
- * date changes, also at midnight with the app in front.
+ * date changes. Once started it is never stopped, so it also carries at midnight while the process
+ * lives in the background (harmless: the reminder job would carry anyway).
  *
  * It is started when the app is first opened, not with the process: the date flow emits with no
  * screen, and the work of a closed app is the reminder check's. [finish] is what must be over

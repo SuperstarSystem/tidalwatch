@@ -180,10 +180,10 @@ writes over it. In it:
 - check-in mode and the day of the last check-in
 - the gear in use, the user's own gear and the user's own symptoms
 - the chosen Claude model, "include my notes", tips on open
-- the colour theme, and whether the tide background is shown
+- the color theme, and whether the tide background is shown
+- the day flow was last carried into, kept in this file only and never written to or read from a backup file
 
-Values bound to one phone (app lock, backup folder, last backup date, the day flow was last carried,
-the API key) are not in
+Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
 this file. Each has a store of its own, added by the plan that needs it. The backup folder's is a small
 file in the no-backup folder with the folder's address and name, the day of the last automatic
 backup, a mark of what was last written, the day of a write that has begun and not finished, and the
@@ -322,7 +322,7 @@ The user asked for a clearer sign that a shark week is being tracked and for les
 
 - **The tracking badge.** While a shark week is active, the status card has a badge "Tracking shark
   week" with a small dot that pulses slowly. The words are the badge: the dot is decoration, so the
-  sign is never colour alone. The pulse is off when the phone asks for reduced motion (the same
+  sign is never color alone. The pulse is off when the phone asks for reduced motion (the same
   setting as the fin splash). In every other status there is no badge.
 - **One main button.** "Shark week ended" while a shark week is active, otherwise "Shark week
   started"; each opens the sheet it always opened. Only the one that fits is shown. "Add an earlier
@@ -390,20 +390,21 @@ again for Android.
   say otherwise).
 - **When flow is carried.** A pure function in `:core` (`carriedFlow`) returns yesterday's flow only
   when all hold: a shark week is active today, today is not its first day, today has no flow,
-  yesterday has a flow other than none, yesterday's flow is not itself still marked carried, and no
-  copy was made for today. The rule about yesterday's own flow is the one that matters: the app copies without
+  yesterday has a flow other than none, yesterday's flow is not itself still marked carried. Whether a
+  copy was already made for today is not its question: that check is `CarryFlow`'s (the stored
+  last-carry date, below). The rule about yesterday's own flow is the one that matters: the app copies without
   being opened, so without it a single tap could fill ten days nobody looked at.
 - **Once a day.** The date of the last copy is kept in the settings file but is bound to the phone, like
   the last backup date: it is not in the backup file, a restore keeps the phone's own, and "Delete
-  everything" clears it. The copy is made only when that date is not today, and the date is stored
+  everything" clears it. The copy is made only when that date is not today (this check is `CarryFlow`'s, not the pure function's), and the date is stored
   when a copy is made. This is so that a flow the user cleared does not come back: an empty day is
   not kept, so the day cannot remember it.
 - **Who carries.** One use case in `:app`, `CarryFlow`. It does not queue itself: every caller runs
   it inside the queue of saves (whose lock is not reentrant) and after a cut-short delete has been
   finished, as the reminder job does, so that nothing is decided from logs that the user asked to
   delete. The callers are the date watch, which starts when the app is first opened (not with the
-  process, as the date flow emits with no screen) and runs again when the date changes, also at
-  midnight with the app in front; and the reminder check, inside the write it already holds and
+  process, as the date flow emits with no screen) and runs again when the date changes (once started it is never stopped, so also at midnight with the
+  app in the background while the process lives); and the reminder check, inside the write it already holds and
   before it reads the history. It changes the day through `updateDay`, keeps the day's symptoms and
   note, and does nothing when there is nothing to carry. The widget, if built, calls the same use
   case.

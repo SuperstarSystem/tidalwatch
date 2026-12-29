@@ -19,13 +19,16 @@ internal fun logState(
     resets: Int = 0,
 ): LogState {
   val log = history.logs[days.shown]
+  // A stored name that is in no group and not in the user's own list (after a backup whose
+  // settings did not load) is still offered, so that it can be seen and unticked.
+  val offered = (DEFAULT_SYMPTOMS + chosen.customSymptoms + log?.symptoms.orEmpty()).distinct()
   val draft = typed?.takeIf { it.day == days.shown }
   return LogState(
       day = days.shown,
       today = days.today,
       flow = log?.flow,
       flowCarried = log?.carried == true,
-      symptoms = DEFAULT_SYMPTOMS + chosen.customSymptoms,
+      symptoms = offered,
       selected = log?.symptoms.orEmpty().toSet(),
       note = draft?.text ?: log?.note.orEmpty(),
       noteUnkept = draft?.unkept == true,
