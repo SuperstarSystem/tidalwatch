@@ -619,6 +619,7 @@ class HomeViewModelTest {
     val model = model(FakeLogRepository(History(listOf(SharkWeek(day(-30), day(-26))))))
 
     model.openStartOrEnd()
+    advanceUntilIdle()
 
     assertEquals(HomeSheet.Start, model.now.sheet)
   }
@@ -628,6 +629,7 @@ class HomeViewModelTest {
     val model = model(FakeLogRepository(History(weeks(-2))))
 
     model.openStartOrEnd()
+    advanceUntilIdle()
 
     assertEquals(HomeSheet.End(day(-2)), model.now.sheet)
   }
@@ -640,6 +642,7 @@ class HomeViewModelTest {
     logs.addStart(day(-1))
 
     model.openStartOrEnd()
+    advanceUntilIdle()
 
     assertEquals(HomeSheet.End(day(-1)), model.now.sheet)
   }

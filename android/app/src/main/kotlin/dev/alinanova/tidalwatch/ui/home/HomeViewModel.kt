@@ -72,11 +72,15 @@ class HomeViewModel(
   /**
    * Opens the sheet for a start, or for an end while a shark week is on, as things are now: the
    * widget's button asks for it, and it may have been drawn before the last change. Waits for the
-   * first state, which does not come while the logs cannot be read.
+   * first state, which does not come while the logs cannot be read. It waits here and not in the
+   * caller, which is a screen effect that is restarted or canceled when the screen changes, and
+   * this has to survive that, and a turned phone. Each call opens one sheet.
    */
-  suspend fun openStartOrEnd() {
-    val active = (state.filterNotNull().first().status as? HomeStatus.Active)?.started
-    onEvent(if (active != null) HomeEvent.EndTapped(active) else HomeEvent.StartTapped)
+  fun openStartOrEnd() {
+    viewModelScope.launch {
+      val active = (state.filterNotNull().first().status as? HomeStatus.Active)?.started
+      onEvent(if (active != null) HomeEvent.EndTapped(active) else HomeEvent.StartTapped)
+    }
   }
 
   private fun open(key: String?) {
