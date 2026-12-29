@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#12304A</color>
+    <!-- The widget picker's preview, in Classic's colors: card, ink and the chip behind a flow word. -->
+    <color name="widget_preview_card">#FFFFFF</color>
+    <color name="widget_preview_ink">#14293A</color>
+    <color name="widget_preview_chip">#DCECEE</color>
 </resources>

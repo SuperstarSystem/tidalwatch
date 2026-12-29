@@ -16,6 +16,7 @@ import dev.alinanova.tidalwatch.lock.AppLock
 import dev.alinanova.tidalwatch.lock.FileAnswer
 import dev.alinanova.tidalwatch.lock.HeldForUnlock
 import dev.alinanova.tidalwatch.lock.Phase
+import dev.alinanova.tidalwatch.ui.home.HomeViewModel
 import dev.alinanova.tidalwatch.ui.lock.LockScreen
 import dev.alinanova.tidalwatch.ui.settings.BackupEvent
 import dev.alinanova.tidalwatch.ui.settings.BackupViewModel
@@ -86,6 +87,22 @@ internal fun TakeHeld(
         FileAnswer.LOAD_FROM -> backup.open(it.address)
         FileAnswer.FOLDER -> backup.chooseFolder(it.address)
       }
+    }
+  }
+}
+
+/**
+ * Opens Home's sheet for a start or an end when the widget's button asked for it and the app was
+ * not open to take it. The sheet is the one for the state at the moment it is taken. Only the open
+ * app has this.
+ */
+@Composable
+internal fun TakeStartOrEnd(held: HeldForUnlock, shell: ShellState, home: HomeViewModel) {
+  val asked by held.startOrEndAsked.collectAsStateWithLifecycle()
+  LaunchedEffect(asked) {
+    if (held.takeStartOrEnd()) {
+      shell.select(Tab.HOME)
+      home.openStartOrEnd()
     }
   }
 }

@@ -3,4 +3,15 @@
     <style name="Theme.TidalWatch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/system_background_light</item>
     </style>
+    <!-- One flow word in the widget picker's preview: a fifth of the row, 48dp tall. -->
+    <style name="WidgetPreviewChip">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">2dp</item>
+        <item name="android:background">@drawable/widget_preview_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/widget_preview_ink</item>
+        <item name="android:textSize">11sp</item>
+    </style>
 </resources>

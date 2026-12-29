@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
     // A tap acts once: not again after a rotation, nor when the app is reopened from recents,
     // which hands the old intent over once more.
     val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-    if (savedInstanceState == null && !fromRecents) openLogIfAsked(intent)
+    if (savedInstanceState == null && !fromRecents) holdWhatIsAsked(intent)
     apply(appLock.window.value)
     setContent {
       // A delete that was cut short is finished before anything is read, so that nothing deleted is
@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
       InTheWordsDirection {
         BehindTheLock(opened, appLock) {
           TakeHeld(held, appLock, shellModel.shell, backupModel, settingsModel)
+          TakeStartOrEnd(held, shellModel.shell, homeModel)
           App()
         }
       }
@@ -174,13 +175,15 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    openLogIfAsked(intent)
+    holdWhatIsAsked(intent)
   }
 
-  // Any app can send an intent here, so nothing but this one flag is read from it. Log opens once
-  // the app is open: after unlocking, when it is locked.
-  private fun openLogIfAsked(intent: Intent) {
+  // Any app can send an intent here, so nothing but these two flags is read from it. Log, or the
+  // sheet of a start or an end on Home, opens once the app is open: after unlocking, when it is
+  // locked.
+  private fun holdWhatIsAsked(intent: Intent) {
     if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) held.openLog(LocalDate.now())
+    if (intent.getBooleanExtra(EXTRA_OPEN_START_OR_END, false)) held.openStartOrEnd()
   }
 
   private fun apply(settings: WindowSettings) {
@@ -331,6 +334,8 @@ class MainActivity : ComponentActivity() {
   companion object {
     private const val ACTION_OPEN_LOG = "dev.alinanova.tidalwatch.action.OPEN_LOG"
     private const val EXTRA_OPEN_LOG = "dev.alinanova.tidalwatch.extra.OPEN_LOG"
+    private const val ACTION_OPEN_START_OR_END = "dev.alinanova.tidalwatch.action.OPEN_START_OR_END"
+    private const val EXTRA_OPEN_START_OR_END = "dev.alinanova.tidalwatch.extra.OPEN_START_OR_END"
 
     /** The launcher's own intent: the app comes forward as it is, or starts on Home. */
     fun comeForwardIntent(context: Context): Intent =
@@ -345,6 +350,17 @@ class MainActivity : ComponentActivity() {
         Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN_LOG)
             .putExtra(EXTRA_OPEN_LOG, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+    /**
+     * Opens Home with the sheet for a start, or for an end while a shark week is on, as the state
+     * is when this arrives, not as the widget drew it. It has an action of its own, as
+     * [openLogIntent] does.
+     */
+    fun openStartOrEndIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java)
+            .setAction(ACTION_OPEN_START_OR_END)
+            .putExtra(EXTRA_OPEN_START_OR_END, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
   }
 }

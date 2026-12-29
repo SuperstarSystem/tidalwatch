@@ -611,4 +611,36 @@ class HomeViewModelTest {
 
     assertEquals(days.toSet(), logs.now().logs.keys)
   }
+
+  // The widget's button
+
+  @Test
+  fun `the widget's button opens Start when no shark week is on`() = runTest {
+    val model = model(FakeLogRepository(History(listOf(SharkWeek(day(-30), day(-26))))))
+
+    model.openStartOrEnd()
+
+    assertEquals(HomeSheet.Start, model.now.sheet)
+  }
+
+  @Test
+  fun `the widget's button opens End for the shark week that is on`() = runTest {
+    val model = model(FakeLogRepository(History(weeks(-2))))
+
+    model.openStartOrEnd()
+
+    assertEquals(HomeSheet.End(day(-2)), model.now.sheet)
+  }
+
+  @Test
+  fun `the widget's button asks for the state as it is now`() = runTest {
+    val logs = FakeLogRepository()
+    val model = model(logs)
+    // A shark week was started after the widget was drawn.
+    logs.addStart(day(-1))
+
+    model.openStartOrEnd()
+
+    assertEquals(HomeSheet.End(day(-1)), model.now.sheet)
+  }
 }

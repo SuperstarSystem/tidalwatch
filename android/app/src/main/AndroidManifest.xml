@@ -44,6 +44,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The home-screen widget. Android sends it its updates, so it is exported; it draws from
+             the stores and does nothing in a process without the app. -->
+        <receiver
+            android:name=".widget.TidalWidgetReceiver"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tidal_widget_info" />
+        </receiver>
+
         <!-- WorkManager is started on demand, so that starting the app opens no file. Only its own
              entry goes: lifecycle starts from the same provider. -->
         <provider

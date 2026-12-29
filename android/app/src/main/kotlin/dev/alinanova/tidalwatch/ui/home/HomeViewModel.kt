@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -65,6 +67,16 @@ class HomeViewModel(
       // The shell's to act on.
       is HomeEvent.LogTapped -> Unit
     }
+  }
+
+  /**
+   * Opens the sheet for a start, or for an end while a shark week is on, as things are now: the
+   * widget's button asks for it, and it may have been drawn before the last change. Waits for the
+   * first state, which does not come while the logs cannot be read.
+   */
+  suspend fun openStartOrEnd() {
+    val active = (state.filterNotNull().first().status as? HomeStatus.Active)?.started
+    onEvent(if (active != null) HomeEvent.EndTapped(active) else HomeEvent.StartTapped)
   }
 
   private fun open(key: String?) {
