@@ -5,7 +5,10 @@ Status: draft, 22 Dec 2026. Nothing is built yet. Items marked **OPEN** need a d
 The app is called "Tidal Watch" (it was "Shark Week"). The days themselves are still called "shark week".
 
 This replaces the single-file web app (`index.html` + `sw.js`) with a native Android app,
-installed as an APK outside the Play Store. The web app stays in use until the new one is ready.
+installed as an APK outside the Play Store. The web app is retired and the Android app is the app
+(the maintainer, 29 Dec 2026): the web app is not used, gets no new work and is not a reference for
+new work. Where this document says what the web app does, it is the history of where a decision
+came from.
 
 ## 1. What stays the same
 
@@ -68,11 +71,14 @@ The rule: anything that can be decided without touching the phone goes in `core`
 | Table | What one row is | Columns |
 |---|---|---|
 | `shark_week` | One logged shark week | `start` (date, the key), `end` (date, may be empty) |
-| `day_log` | One logged day | `date` (key), `flow` (none / spotting / light / medium / heavy, may be empty), `note` |
+| `day_log` | One logged day | `date` (key), `flow` (none / spotting / light / medium / heavy, may be empty), `note`, `carried` (a flow the app copied from the day before and the user has not changed or kept, section 6) |
 | `day_symptom` | One symptom on one day | `date` and `symptom` (the key), `position` |
 | `not_a_start` | A flow day where the user answered "Not yet" | `date` (key) |
 
-Dates are stored as text, `YYYY-MM-DD`, and flow as its word, never as numbers. `position` keeps
+Dates are stored as text, `YYYY-MM-DD`, and flow as its word, never as numbers. `carried` is 0 or 1, not
+null, default 0. The database is at version 2: version 1 (0.1.0) had no `carried`, and the migration adds
+it with the default, so every logged day is kept as it was. It has a test from the exported schema
+(`android/CONSTRAINTS.md`). `position` keeps
 a day's symptoms in the order they were given, so that they do not move about on the screen.
 There is no table for the user's own symptoms or for gear: they are settings. Built-in symptoms
 and gear suggestions stay as fixed lists in `core`, same as today.
@@ -176,7 +182,8 @@ writes over it. In it:
 - the chosen Claude model, "include my notes", tips on open
 - the colour theme, and whether the tide background is shown
 
-Values bound to one phone (app lock, backup folder, last backup date, the API key) are not in
+Values bound to one phone (app lock, backup folder, last backup date, the day flow was last carried,
+the API key) are not in
 this file. Each has a store of its own, added by the plan that needs it. The backup folder's is a small
 file in the no-backup folder with the folder's address and name, the day of the last automatic
 backup, a mark of what was last written, the day of a write that has begun and not finished, and the
@@ -271,9 +278,11 @@ on History do not. "Add an earlier one" asks for the next one with "Add" in the 
 second the next sheet's "Add" does nothing: a double tap would save days nobody gave. Nothing looks
 different, and the first sheet's "Add" counts at once (24 Dec 2026).
 
-- **Home:** status line, heads-up banner, "Shark week started / ended", "Log today",
-  "Add an earlier one", and the Tips card if a key is saved.
-- **Log:** pick a day, flow chips, symptom chips, add your own, a note. Saves as you go.
+- **Home** (changed 29 Dec 2026, at the user's request, "Home and Log rework"): the status card, the
+  heads-up banner, the quick card, the start and end buttons and the Tips card if a key is saved.
+  See "Home" below.
+- **Log:** pick a day, the flow slider, symptoms in folding groups, a note. Saves as you go. See "Log"
+  below.
 - **History:** month calendar shaded by flow, with the dashed guess day, and the list of past
   shark weeks. Tap to edit. A day after today is shown but cannot be tapped, because Log cannot
   hold one; the web app lets the tap through. Weeks start on the day the region has, or the one
@@ -285,7 +294,8 @@ different, and the first sheet's "Add" counts at once (24 Dec 2026).
 
 Also carried over from the web app (added there in versions 9 to 11, details in section 15):
 
-- **Quick log on Home:** log flow and how it feels without leaving the first screen.
+- **Quick log on Home:** log flow without leaving the first screen, and see how it feels today (the
+  symptoms are picked on Log, see "Home").
 - **Fin splash:** a small animation when something is logged. Respects the phone's
   "reduce motion" setting.
 - **Daily shark fact** on Home.
@@ -302,8 +312,121 @@ New, small additions:
 - **Home-screen widget:** later, not in version 1. A later idea, not decided (the user asked again,
   29 Dec 2026): kept simple, with the current status (e.g. "Shark week day 3"), today's flow with a quick way to change
   it, and the started/ended button.
-- **Flow carries over** (in the web app since 29 Dec 2026; not decided for Android): during shark week, a new day
-  starts with yesterday's flow, marked "same as yesterday" until it is changed or kept.
+- **Flow carries over** (decided 29 Dec 2026, at the user's request): during shark week, a new day
+  starts with yesterday's flow, marked "same as yesterday" until it is changed or kept. The rule is in
+  "Flow carries over" below.
+
+### Home (29 Dec 2026)
+
+The user asked for a clearer sign that a shark week is being tracked and for less scrolling.
+
+- **The tracking badge.** While a shark week is active, the status card has a badge "Tracking shark
+  week" with a small dot that pulses slowly. The words are the badge: the dot is decoration, so the
+  sign is never colour alone. The pulse is off when the phone asks for reduced motion (the same
+  setting as the fin splash). In every other status there is no badge.
+- **One main button.** "Shark week ended" while a shark week is active, otherwise "Shark week
+  started"; each opens the sheet it always opened. Only the one that fits is shown. "Add an earlier
+  one" stays, as a smaller action.
+- **Flow** is set with the flow slider (below), shown by the rule that decided when the quick card
+  showed the flow chips, unchanged.
+- **How it feels.** The symptom chips are not on Home. The quick card has one line, "Feeling today: a,
+  b, c" (or "Nothing picked for today yet.", worded so that nothing looks missing) and a button "Add
+  symptoms" that opens Log for today. "Log today" is gone: "Add symptoms" and the Log tab are the ways
+  to Log.
+- **Home fits one screen.** On a Pixel 6 (411 x 914 dp, less the status bar, the app's top bar and the
+  navigation bar) at font scale 1.0, in every status, with the flow slider showing and without the
+  Tips card, the start card, the heads-up banner, hints or a notice, Home is not taller than what is
+  left. Those are left out because they come and go: with any of them, or at a larger font, Home
+  scrolls as before. `HomeFitsTest` proves it, with the real shell, for every status and every shark
+  fact.
+
+### Log (29 Dec 2026)
+
+- **Flow** is the flow slider (below), with the "same as yesterday" sentence and "Keep it" when the
+  day's flow is carried.
+- **Symptoms are in folding groups:** Body (cramps, bloating, back pain, headache, chest tenderness,
+  nausea, skin breakouts), Mood and mind (low mood, irritable, anxious, dysphoria), Energy and sleep
+  (tiredness, trouble sleeping, cravings) and Your own. Your own holds the words the user added, and
+  "Add your own"; so does any stored name that is in no group, such as an old own name, so nothing is
+  hidden. A header is a button of at least 48 dp: the group's name, how many are picked in it ("2
+  picked", nothing at none) and a chevron, up when open and down when closed. A screen reader hears
+  it as one button, "expanded" or "collapsed", with the chevron hidden from it.
+- **What starts open:** a group with a picked symptom; the others start closed. The user's own opening
+  and closing wins from then on, even with nothing picked in a group or with picks in a closed one.
+  What is open is kept across rotation and the process being ended, for the day shown; another day
+  starts again from its own picks.
+- **Where the groups live:** a list in `:core` (`core/lists`), keyed by the stored symptom names (the
+  English words the data already uses), so stored data and backups do not change. The words shown are
+  translated as before.
+
+### The flow slider (29 Dec 2026)
+
+One control, used on Home and on Log.
+
+- **Five stops** in the order of the flow levels: none, spotting, light, medium, heavy, with the five
+  words under it. Each word is a button of its own, so the control can be used by tap, by drag, or by
+  the words.
+- **Not logged is not "none".** With no flow logged the slider shows no chosen stop (the thumb at the
+  start, the track not filled, no word marked) and says nothing is chosen. Choosing "none" from there
+  works, though the thumb does not move.
+- **A second tap on the chosen word clears the flow**, as the chips did. On a day still marked carried
+  the first tap on the chosen word keeps it and the next one clears it.
+- **Screen reader:** the slider's state is the word ("medium", or "Nothing chosen"), never a number or
+  a percentage; "Lighter" and "Heavier" are its actions.
+- **It writes once** when a drag ends or a stop is tapped, never along the drag, and the fin shows
+  once.
+- With right-to-left languages "none" stays at the start side. The five words fit at the largest font
+  on a 360 dp screen (`LongWordsTest`).
+
+### Flow carries over (29 Dec 2026)
+
+The user asked that "keeping current flow in mind when the day rolls over" work so that a flow marked
+"medium" is remembered the next day, to change if needed. It is the web app's last addition, decided
+again for Android.
+
+- **The carried flag.** A day has `carried`, true only for a flow the app copied and the user has not
+  changed or kept. It is stored, because the mark has to survive a restart. A day with no flow is
+  never carried: loading or saving a day sets `carried` to false unless it has a flow (a backup may
+  say otherwise).
+- **When flow is carried.** A pure function in `:core` (`carriedFlow`) returns yesterday's flow only
+  when all hold: a shark week is active today, today is not its first day, today has no flow,
+  yesterday has a flow other than none, yesterday's flow is not itself still marked carried, and no
+  copy was made for today. The rule about yesterday's own flow is the one that matters: the app copies without
+  being opened, so without it a single tap could fill ten days nobody looked at.
+- **Once a day.** The date of the last copy is kept in the settings file but is bound to the phone, like
+  the last backup date: it is not in the backup file, a restore keeps the phone's own, and "Delete
+  everything" clears it. The copy is made only when that date is not today, and the date is stored
+  when a copy is made. This is so that a flow the user cleared does not come back: an empty day is
+  not kept, so the day cannot remember it.
+- **Who carries.** One use case in `:app`, `CarryFlow`. It does not queue itself: every caller runs
+  it inside the queue of saves (whose lock is not reentrant) and after a cut-short delete has been
+  finished, as the reminder job does, so that nothing is decided from logs that the user asked to
+  delete. The callers are the date watch, which starts when the app is first opened (not with the
+  process, as the date flow emits with no screen) and runs again when the date changes, also at
+  midnight with the app in front; and the reminder check, inside the write it already holds and
+  before it reads the history. It changes the day through `updateDay`, keeps the day's symptoms and
+  note, and does nothing when there is nothing to carry. The widget, if built, calls the same use
+  case.
+- **An end before a carried day.** Setting or changing a shark week's end removes, in the same
+  transaction, the flow of the later days still marked carried (a day with nothing else on it is
+  dropped), so that today does not keep a flow nobody logged. The removal stops at the start of the
+  next shark week: a carried day in that one belongs to it.
+- **Clearing the mark.** Any flow pick for the day by the user (the slider, a word, clearing), even
+  of the same level, clears `carried`; so does "Keep it". Changing symptoms or the note does not. A
+  pick is the user looking at it.
+- **What is shown.** Under the slider on Home and on Log, for a carried day: "Same as yesterday.
+  Change it if today is different, or keep it." with "Keep it" as a button, so that a screen reader
+  can use it. The copy itself has no fin animation.
+- **What counts.** A carried flow counts as flow for the calendar, shark days, predictions and tips.
+  "Logged today" (Home, and the check-in reminder) is true when the day has symptoms, a note, or a
+  flow that is not marked carried: the reminder asks the user to look, and a copy is not a look. A
+  day with only a carried flow is still a kept day.
+- **Backup file.** A carried day is written with `"carried": true`, only when true (the key the web
+  app's last version also writes, so its backups load here). A file without the key, or with any
+  other value, reads as not carried, with no note. The backup format version stays 2, and a 0.1.0 app
+  ignores the key in a day.
+- **Phone backup and "Delete everything":** nothing new. The flag is in the same table, and the date
+  of the last copy goes with the settings.
 
 ### App lock (built)
 
@@ -391,8 +514,8 @@ New, small additions:
 The app uses Android's own design system, Material 3, with its standard parts, not a copy
 of the web app's look. The layout and wording stay; the styling becomes Android's.
 
-- Standard parts throughout: bottom navigation bar, cards, filter chips for flow and
-  symptoms, the standard bottom sheet, the standard date picker, switches, snackbars. Two touches
+- Standard parts throughout: bottom navigation bar, cards, filter chips for symptoms, a slider for
+  flow, the standard bottom sheet, the standard date picker, switches, snackbars. Two touches
   follow the web app: the selected tab is in the accent colour, and cards have a thin line around
   them.
 - **Colours:** The user chooses a theme in Settings, as in the web app (see section 15): the
@@ -589,7 +712,7 @@ the words, its never-show list and a run of the checks, with no change to the co
 
 - **Backup file:** one JSON file with a version number. Contains logs and settings. Never the API key.
 - **Shape of the file (version 2):** `"format": "tidal-watch-backup"` and `"version": 2`, then
-  `savedOn`, `sharkWeeks` (each `start`, `end`), `days` (each `date`, `flow`, `symptoms`, `note`, in
+  `savedOn`, `sharkWeeks` (each `start`, `end`), `days` (each `date`, `flow`, `symptoms`, `note`, and `carried` when true, in
   date order), `notStart` (dates) and `settings`. Dates are `YYYY-MM-DD`; a missing end or flow is
   `null`. The settings are every one the app has, under the web app's names (`headsUp`, `notify`,
   `lastNotified`, `checkin`, `gear`, `customGear`, `customSymptoms`, `model`, `includeNotes`,
