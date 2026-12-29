@@ -41,6 +41,9 @@ import dev.alinanova.tidalwatch.words.symptomLabel
 /** A header is at least this tall, as every target is. */
 private val HEADER_HEIGHT = 48.dp
 
+/** The turn of the chevron when its group is open: it points up. */
+private const val OPEN_TURN = 180f
+
 /** The groups that are open, kept as their names through a rotation. */
 private val OPEN_GROUPS =
     listSaver<Set<SymptomGroup>, String>(
@@ -131,7 +134,7 @@ private fun GroupHeader(shown: ShownGroup, open: Boolean, onClick: () -> Unit) {
     Icon(
         painterResource(R.drawable.ic_expand),
         contentDescription = null,
-        Modifier.rotate(if (open) 180f else 0f),
+        Modifier.rotate(if (open) OPEN_TURN else 0f),
         tint = colors.onSurfaceVariant,
     )
   }

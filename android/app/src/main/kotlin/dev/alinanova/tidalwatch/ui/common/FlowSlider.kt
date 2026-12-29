@@ -66,12 +66,12 @@ fun FlowSlider(
         if (underStops) {
           Row {
             for (level in LEVELS) {
-              FlowWord(level, level == flow, Modifier.weight(1f)) { onPick(level) }
+              FlowWord(level, level == flow, { onPick(level) }, Modifier.weight(1f))
             }
           }
         } else {
           ChipRow {
-            for (level in LEVELS) FlowWord(level, level == flow, Modifier) { onPick(level) }
+            for (level in LEVELS) FlowWord(level, level == flow, { onPick(level) })
           }
         }
       }
@@ -95,8 +95,8 @@ private fun wordsFit(cell: Dp): Boolean {
 internal fun FlowWord(
     level: FlowLevel,
     chosen: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
   Column(
       modifier
