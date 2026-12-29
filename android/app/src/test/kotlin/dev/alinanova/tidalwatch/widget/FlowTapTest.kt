@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,6 +122,41 @@ class FlowTapTest {
 
     assertNull(flowOf())
     assertNull(flowOf(TODAY.plusDays(1)))
+  }
+
+  @Test
+  fun `a redraw that fails does not throw out of the callback, and the write stays`() =
+      runBlocking {
+        val today = LocalDate.now()
+        val parameters =
+            actionParametersOf(LEVEL_KEY to FlowLevel.LIGHT.name, DAY_KEY to today.toEpochDay())
+
+        FlowTap().tapFlow(app, parameters) { error("the widgets cannot be drawn") }
+
+        assertEquals(FlowLevel.LIGHT, flowOf(today)?.flow)
+      }
+
+  @Test
+  fun `a container that fails throws nothing out of the callback`() = runBlocking {
+    container.close()
+    var redrawn = false
+    val parameters =
+        actionParametersOf(
+            LEVEL_KEY to FlowLevel.LIGHT.name,
+            DAY_KEY to LocalDate.now().toEpochDay(),
+        )
+
+    FlowTap().tapFlow(app, parameters) { redrawn = true }
+
+    assertTrue(redrawn)
+  }
+
+  @Test
+  fun `a day that is not a date throws nothing out of the callback`() = runBlocking {
+    val parameters =
+        actionParametersOf(LEVEL_KEY to FlowLevel.LIGHT.name, DAY_KEY to Long.MAX_VALUE)
+
+    FlowTap().tapFlow(app, parameters) {}
   }
 
   @Test

@@ -2,7 +2,6 @@ package dev.alinanova.tidalwatch.widget
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.updateAll
 import androidx.work.WorkManager
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +21,7 @@ internal class WidgetSources(
           .getGlanceIds(TidalWidget::class.java)
           .isNotEmpty()
     },
-    val redraw: suspend () -> Unit = { TidalWidget().updateAll(context.applicationContext) },
+    val redraw: suspend () -> Unit = { WidgetRedraw.all(context.applicationContext) },
 )
 
 /**
@@ -62,17 +61,22 @@ internal class WidgetRefresh(
 
   /**
    * When the app is opened: the job is there exactly while a widget is placed, so one left by a
-   * change that was cut short is taken away, and a missing one is made.
+   * change that was cut short is taken away, and a missing one is made. A failure is dropped (the
+   * database of WorkManager may not be writable), as the caller's scope has no handler.
    */
-  suspend fun reconcile() {
-    if (sources.placed()) day.schedule() else day.cancel()
-  }
+  suspend fun reconcile() = quietly { if (sources.placed()) day.schedule() else day.cancel() }
 
-  /** The first widget was placed. [done] is called when this has ended, and always. */
+  /**
+   * The first widget was placed. It may not be listed yet, so the job is made without asking.
+   * [done] is called when this has ended, and always.
+   */
   fun enabled(done: () -> Unit) = run(done) { day.schedule() }
 
-  /** The last widget was removed. [done] as for [enabled]. */
-  fun disabled(done: () -> Unit) = run(done) { day.cancel() }
+  /**
+   * The last widget was removed, or so the broadcast says. It is a broadcast that any app may send,
+   * so the job goes only if no widget is placed. [done] as for [enabled].
+   */
+  fun disabled(done: () -> Unit) = run(done) { reconcile() }
 
   /**
    * The clock, the zone or the language changed: the next midnight is somewhere else and the words

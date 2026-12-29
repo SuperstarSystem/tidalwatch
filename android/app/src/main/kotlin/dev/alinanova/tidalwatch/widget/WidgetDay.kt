@@ -66,8 +66,8 @@ internal class WidgetDayScheduler(
 
   /**
    * Sets the run after the one of the job [id], which is running, to the next midnight. This
-   * updates the job by its id and never enqueues, so a job that was cancelled meanwhile stays
-   * cancelled.
+   * updates the job by its id and never enqueues, so a job that was canceled meanwhile stays
+   * canceled.
    */
   suspend fun aimNextRun(id: UUID) {
     val next = nextMidnightAim(now()).toInstant().toEpochMilli()

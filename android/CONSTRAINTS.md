@@ -140,7 +140,8 @@ A new text is covered like this:
   names Roborazzi. The widget's pictures use `View.captureGuarded`, which reads every `TextView`
   text and every content description (also state descriptions and pane titles) under the view, and
   fails if it read none, so that an empty read cannot pass. `CaptureCallsTest` expects exactly two
-  picture calls in `ScreenshotSettings.kt`, one for a Compose screen and one for a view, and no
+  picture calls in `ScreenshotSettings.kt`, one on a Compose node (a call with a receiver) and one
+  on a view (the helper's own `this`), and no
   other mention of the library in that file.
 - A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
   test task, or a change there may not run the guard again.
@@ -405,7 +406,7 @@ Tried on 29 December 2026 with Glance 1.2.0 (`DESIGN.md`, "Home-screen widget").
   time), screen off, `dumpsys battery unplug`, `dumpsys deviceidle step deep` until
   `dumpsys deviceidle get deep` says IDLE, wait past midnight, `input keyevent 224`.
 - **The widget's rules.**
-  - It reads with `logs.read()`, never the `history` flow, which may wait for ever.
+  - It reads with `logs.read()`, never the `history` flow, which may wait forever.
   - It never calls `LockKeeper.read()`, which changes the mark. It reads `LockStore` only, and a
     lock that cannot be read counts as a lock.
   - State comes from the stores each time: a widget's process may be killed between taps.
@@ -413,6 +414,14 @@ Tried on 29 December 2026 with Glance 1.2.0 (`DESIGN.md`, "Home-screen widget").
   - With no `TidalWatchApp` (the phone's own backup) the receivers and callbacks do nothing, and
     the day job asks to be run again.
   - A write from the widget goes through the save queue, after `finishCutShortDelete()`.
+  - Every request for a drawing goes through `WidgetRedraw.all`, which raises a counter: Glance
+    keeps a session alive for about 45 seconds, and `updateAll` then only updates its state and
+    does not run `provideGlance`, so the content reads the stores again when the counter changes.
+  - Nothing that the widget starts throws into the app's scope or a callback: Glance's callbacks
+    log what they throw. Each step is `quietly`.
+  - The layout follows the words' direction (`WordsLayout`): the row is reversed and the texts are
+    aligned to an absolute side when the phone's direction differs.
+  - Glance's own error layout, a failure sentence, is replaced by `widget_error`.
 
 ## The phone's own backup
 

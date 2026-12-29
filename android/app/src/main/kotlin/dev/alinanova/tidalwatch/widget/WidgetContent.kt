@@ -1,8 +1,10 @@
 package dev.alinanova.tidalwatch.widget
 
 import android.content.Context
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
@@ -43,6 +45,7 @@ import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.home.StatusWords
 import dev.alinanova.tidalwatch.ui.theme.FixedFlowColors
 import dev.alinanova.tidalwatch.ui.theme.colorSchemeFor
+import dev.alinanova.tidalwatch.words.directionOf
 import dev.alinanova.tidalwatch.words.flowLabel
 import java.time.LocalDate
 
@@ -96,6 +99,28 @@ private fun WidgetTheme(theme: ThemeName, content: @Composable () -> Unit) {
   }
 }
 
+/**
+ * How the words lie. Glance's rows and texts follow the phone's direction, but the app lays out in
+ * the direction of its words (CONSTRAINTS.md, "Languages"), and a phone in a right-to-left language
+ * the app does not ship has English words. When the two differ, the row is turned around
+ * ([reversed]) and a text is aligned to an absolute side ([align]), which brings back the direction
+ * of the words. Every padding of the widget is the same on both sides, so none needs it.
+ */
+internal data class WordsLayout(val reversed: Boolean, val align: TextAlign) {
+  companion object {
+    /** The layout for the words of [context] on the phone of [context]. */
+    fun of(context: Context): WordsLayout {
+      val wordsRtl = directionOf(context.getString(R.string.tab_home)) == LayoutDirection.Rtl
+      val phoneRtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+      return when {
+        wordsRtl == phoneRtl -> WordsLayout(false, TextAlign.Start)
+        wordsRtl -> WordsLayout(true, TextAlign.Right)
+        else -> WordsLayout(true, TextAlign.Left)
+      }
+    }
+  }
+}
+
 private fun openApp(context: Context): Action =
     actionStartActivity(MainActivity.comeForwardIntent(context))
 
@@ -130,21 +155,28 @@ private fun ShownContent(context: Context, state: WidgetState.Shown, today: Loca
   val size = LocalSize.current
   val withRow = size.width >= ROW_WIDTH && size.height >= ROW_HEIGHT
   val withButton = withRow && size.height >= BUTTON_HEIGHT_NEEDED
+  val words = WordsLayout.of(context)
   Column(cardModifier().padding(start = SIDE, end = SIDE, top = 6.dp, bottom = 6.dp)) {
     Text(
         StatusWords(context).of(state.status).first,
         GlanceModifier.fillMaxWidth().padding(horizontal = TEXT_SIDE).clickable(openApp(context)),
-        style = TextStyle(GlanceTheme.colors.onSurface, 14.sp, FontWeight.Bold),
+        style =
+            TextStyle(
+                GlanceTheme.colors.onSurface,
+                14.sp,
+                FontWeight.Bold,
+                textAlign = words.align,
+            ),
         maxLines = 2,
     )
     if (withRow) {
       Spacer(GlanceModifier.height(GAP))
-      FlowRow(context, state, today)
+      FlowRow(context, state, today, words)
       if (state.carried) {
         Text(
             context.getString(R.string.widget_carried_line),
             GlanceModifier.fillMaxWidth().padding(horizontal = TEXT_SIDE),
-            style = TextStyle(GlanceTheme.colors.onSurfaceVariant, 11.sp),
+            style = TextStyle(GlanceTheme.colors.onSurfaceVariant, 11.sp, textAlign = words.align),
             maxLines = 1,
         )
       }
@@ -156,11 +188,16 @@ private fun ShownContent(context: Context, state: WidgetState.Shown, today: Loca
   }
 }
 
-/** Five targets, "none" first at the start side: Glance's row follows right-to-left. */
+/** Five targets, "none" first at the start side of the words (see [WordsLayout]). */
 @Composable
-private fun FlowRow(context: Context, state: WidgetState.Shown, today: LocalDate) {
+private fun FlowRow(
+    context: Context,
+    state: WidgetState.Shown,
+    today: LocalDate,
+    words: WordsLayout,
+) {
   Row(GlanceModifier.fillMaxWidth()) {
-    for (level in FlowLevel.entries) {
+    for (level in if (words.reversed) FlowLevel.entries.reversed() else FlowLevel.entries) {
       FlowTarget(context, level, level == state.flow, state.carried, today)
     }
   }

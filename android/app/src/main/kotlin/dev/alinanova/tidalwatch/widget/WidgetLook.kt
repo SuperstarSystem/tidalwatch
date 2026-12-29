@@ -23,9 +23,16 @@ internal data class WidgetLook(
 internal suspend fun readWidgetLook(container: AppContainer?, today: LocalDate): WidgetLook {
   val hidden = WidgetLook(WidgetState.Hidden, today, Settings().theme)
   if (container == null) return hidden
-  // First, so that nothing is shown from logs that the user asked to delete.
-  container.finishCutShortDelete()
-  val state = readWidgetState(container.logs, container.settings, container.lockStore, today)
+  val state =
+      try {
+        // First, so that nothing is shown from logs that the user asked to delete.
+        container.finishCutShortDelete()
+        readWidgetState(container.logs, container.settings, container.lockStore, today)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        WidgetState.Hidden
+      }
   return if (state is WidgetState.Shown) {
     WidgetLook(state, today, chosenTheme(container.settings) ?: hidden.theme)
   } else {

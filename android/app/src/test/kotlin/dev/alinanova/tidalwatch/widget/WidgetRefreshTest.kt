@@ -63,6 +63,7 @@ class WidgetRefreshTest {
   private val logs = FakeLogRepository()
   private val drawn = AtomicInteger()
   @Volatile private var placed = true
+  @Volatile private var placedFails = false
   private lateinit var container: AppContainer
 
   @Before
@@ -79,7 +80,12 @@ class WidgetRefreshTest {
             pinHasher = FakePinHasher(),
             biometricGate = FakeBiometricGate(),
             logsInstead = logs,
-            widgetSources = WidgetSources(app, { placed }, { drawn.incrementAndGet() }),
+            widgetSources =
+                WidgetSources(
+                    app,
+                    { if (placedFails) error("the list of widgets cannot be read") else placed },
+                    { drawn.incrementAndGet() },
+                ),
         )
     app.container = container
     container.widget.follow(container.widgetChanges)
@@ -196,9 +202,46 @@ class WidgetRefreshTest {
     until { done == 1 }
     assertEquals(1, live().size)
 
+    // The broadcast says the last one went, and the list agrees.
+    placed = false
     container.widget.disabled { done++ }
     until { done == 2 }
     assertTrue(live().isEmpty())
+  }
+
+  @Test
+  fun `a widget list that cannot be read at opening throws nothing and schedules nothing`() =
+      runBlocking {
+        placedFails = true
+
+        container.widget.reconcile()
+        container.widget.disabled {}
+        aMoment()
+
+        assertTrue(live().isEmpty())
+      }
+
+  @Test
+  fun `a broadcast that says the last widget went, while one is placed, keeps the job`() =
+      runBlocking {
+        container.widget.reconcile()
+        var done = false
+
+        container.widget.disabled { done = true }
+
+        until { done }
+        assertEquals(1, live().size)
+      }
+
+  @Test
+  fun `a placed widget that is not listed yet still gets its job`() = runBlocking {
+    placed = false
+    var done = false
+
+    container.widget.enabled { done = true }
+
+    until { done }
+    assertEquals(1, live().size)
   }
 
   @Test

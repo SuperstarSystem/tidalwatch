@@ -28,7 +28,7 @@ internal suspend fun widgetLocked(store: LockStore): Boolean =
 
 /**
  * The widget's state for [today], read from what is stored now (the container's `logs`, `settings`
- * and `lockStore`). The logs are read once, not watched: the history flow may wait for ever. A
+ * and `lockStore`). The logs are read once, not watched: the history flow may wait forever. A
  * failure is not said: it hides the widget.
  */
 internal suspend fun readWidgetState(

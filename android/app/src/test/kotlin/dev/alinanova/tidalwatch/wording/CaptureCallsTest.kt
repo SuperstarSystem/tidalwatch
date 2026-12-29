@@ -63,6 +63,19 @@ class CaptureCallsTest {
   }
 
   @Test
+  fun `two pictures of a Compose screen are not one of each kind`() {
+    val twice =
+        helper.replace(
+            "fun View.captureGuarded(name: String) = captureRoboImage(name)",
+            "fun other(name: String) = onRoot().captureRoboImage(name)",
+        )
+    val views = helper.replace("onRoot().captureRoboImage(name)", "captureRoboImage(name)")
+
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, twice))
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, views))
+  }
+
+  @Test
   fun `a second way to take a picture in the helper's file is caught`() {
     val planted =
         listOf(

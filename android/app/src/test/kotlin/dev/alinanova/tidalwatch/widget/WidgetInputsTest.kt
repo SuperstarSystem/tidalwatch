@@ -123,7 +123,7 @@ class WidgetInputsTest {
   }
 
   @Test
-  fun `a cancelled read is not taken for an unreadable one`() = runTest {
+  fun `a canceled read is not taken for an unreadable one`() = runTest {
     val logs =
         object : LogRepository by FakeLogRepository() {
           override suspend fun read(): History = throw CancellationException("gone")

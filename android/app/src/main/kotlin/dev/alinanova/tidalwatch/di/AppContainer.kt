@@ -230,7 +230,7 @@ internal constructor(
           lockChanges,
       )
 
-  /** The home-screen widget's day job and its drawing; see [followTheWidget]. */
+  /** The home-screen widget's day job and its drawing; see [WidgetRefresh.follow]. */
   internal val widget =
       WidgetRefresh(widgetSources, reminderSources.workManager, reminderSources.now, scope)
 

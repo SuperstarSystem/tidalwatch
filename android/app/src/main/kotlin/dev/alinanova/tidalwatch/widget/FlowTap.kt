@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.di.AppContainer
@@ -28,12 +27,22 @@ class FlowTap : ActionCallback {
       context: Context,
       glanceId: GlanceId,
       parameters: ActionParameters,
+  ) = tapFlow(context, parameters, WidgetRedraw::all)
+
+  /** The tap, with [redraw] as the way to draw the widget again, which a test may replace. */
+  internal suspend fun tapFlow(
+      context: Context,
+      parameters: ActionParameters,
+      redraw: suspend (Context) -> Unit,
   ) {
     val container = (context.applicationContext as? TidalWatchApp)?.container ?: return
-    val day = parameters[DAY_KEY]?.let(LocalDate::ofEpochDay)
-    val level = FlowLevel.entries.firstOrNull { it.name == parameters[LEVEL_KEY] }
-    if (day != null && level != null) writeFlowTap(container, day, level)
-    TidalWidget().updateAll(context)
+    // Each step quietly: Glance logs what a callback throws, and the log would say what was tapped.
+    quietly {
+      val day = parameters[DAY_KEY]?.let(LocalDate::ofEpochDay)
+      val level = FlowLevel.entries.firstOrNull { it.name == parameters[LEVEL_KEY] }
+      if (day != null && level != null) writeFlowTap(container, day, level)
+    }
+    quietly { redraw(context) }
   }
 }
 

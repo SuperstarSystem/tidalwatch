@@ -144,7 +144,7 @@ class WidgetDayTest {
   }
 
   @Test
-  fun `aiming a job that was cancelled does not bring it back, and one not there makes none`() {
+  fun `aiming a job that was canceled does not bring it back, and one not there makes none`() {
     runBlocking {
       scheduler.schedule()
       val id = live().single().id

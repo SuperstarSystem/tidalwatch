@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.home.HomeStatus
 import dev.alinanova.tidalwatch.ui.theme.SCREENSHOT_DEVICE
 import dev.alinanova.tidalwatch.ui.theme.captureGuarded
+import dev.alinanova.tidalwatch.words.RIGHT_TO_LEFT
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -47,7 +48,7 @@ class WidgetScreenshotTest internal constructor(private val shot: Shot) {
       val state: WidgetState,
       val theme: ThemeName = ThemeName.CLASSIC,
       val dark: Boolean = false,
-      val rightToLeft: Boolean = false,
+      val language: String? = null,
   ) {
     override fun toString() = "widget-$name"
   }
@@ -60,7 +61,7 @@ class WidgetScreenshotTest internal constructor(private val shot: Shot) {
           RuntimeEnvironment.setQualifiers("+w${shot.size.width.value.toInt()}dp")
           RuntimeEnvironment.setQualifiers("+h${shot.size.height.value.toInt()}dp")
           if (shot.dark) RuntimeEnvironment.setQualifiers("+night")
-          if (shot.rightToLeft) RuntimeEnvironment.setQualifiers("+ar-rEG-ldrtl")
+          shot.language?.let(RuntimeEnvironment::setQualifiers)
         }
       }
 
@@ -124,11 +125,21 @@ class WidgetScreenshotTest internal constructor(private val shot: Shot) {
                 theme = ThemeName.OCEAN,
                 dark = true,
             ),
+            // A phone in a right-to-left language that the app does not ship: the words are
+            // English,
+            // so the widget is laid out left to right, "none" at the left.
             Shot(
-                "button-right-to-left",
+                "button-phone-right-to-left",
                 BUTTON,
                 shown(ACTIVE, FlowLevel.LIGHT, carried = true, button = WidgetButton.ENDED),
-                rightToLeft = true,
+                language = "+ar-rEG-ldrtl",
+            ),
+            // Android's made-up right-to-left words: laid out right to left, "none" at the right.
+            Shot(
+                "button-right-to-left-words",
+                BUTTON,
+                shown(ACTIVE, FlowLevel.LIGHT, carried = true, button = WidgetButton.ENDED),
+                language = RIGHT_TO_LEFT,
             ),
         )
   }

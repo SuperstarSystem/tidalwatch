@@ -463,13 +463,21 @@ home-screen widget".
 - **Home screen only.** Not on the lock screen, for the same reason.
 - **Colors.** The theme chosen in Settings, "Match my wallpaper" through Glance's dynamic colors,
   light or dark by the phone. Only color pairs that the contrast test already covers.
+- **Direction.** Laid out in the direction of the words, as the app is, not of the phone: on a
+  right-to-left phone with English words the row has "none" first at the left and the texts are
+  aligned left; with right-to-left words, the other way round.
+- **If Glance cannot draw it**, its own error layout is replaced by one that shows the app's name
+  only, so the widget never shows a failure sentence.
 - **Redrawn** after every finished save (logs and settings), a backup replacing the logs, "Delete
   everything", the lock being set or removed, at the day change, and when the clock, the zone or the
-  phone's language changes.
+  phone's language changes. Each request raises a counter that the live content watches and reads
+  the stores again for, as Glance keeps a session alive for about 45 seconds after a drawing and
+  `updateAll` then does not run `provideGlance` again.
 - **The day change** is a WorkManager job aimed at the next midnight plus 30 seconds and aimed again
   at each run, the reminder job's pattern. It first finishes a cut-short delete and carries the
   flow, in the queue of saves, then redraws. It exists exactly while a widget is placed: made when
-  the first is placed and on each app opening if one is, cancelled when the last is removed. No exact
+  the first is placed and on each app opening if one is, canceled when the last is removed (the
+  broadcast that says so is checked against the list of widgets, as any app may send it). No exact
   alarm, no new permission, no network. Why a job: it was measured against alarms, the provider's
   own timer and the date broadcast, and only the job was right within seconds of the screen turning
   on after a night in deep idle (`android/CONSTRAINTS.md`). A stale "day 3" is a wrong statement.
