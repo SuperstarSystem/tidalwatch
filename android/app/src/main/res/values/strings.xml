@@ -150,10 +150,6 @@
     <string name="log_group_expanded">Expanded</string>
     <!-- Read aloud by a screen reader as the state of a group's button when the symptoms of the group are hidden. One word. -->
     <string name="log_group_collapsed">Collapsed</string>
-    <!-- The mark at the end of a group's button when the group is open: an arrow that points up. A symbol: not translated. -->
-    <string name="log_group_mark_open" translatable="false">▴</string>
-    <!-- The same when the group is closed: an arrow that points down. A symbol: not translated. -->
-    <string name="log_group_mark_closed" translatable="false">▾</string>
     <!-- Log screen: label of the field for a word of one's own. -->
     <string name="log_add_own">Add your own</string>
     <!-- Example text inside that field while it is empty. A short, everyday example. -->
