@@ -425,6 +425,8 @@ dependencies {
   }
   implementation(libs.androidx.datastore)
   implementation(libs.androidx.datastore.core)
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.glance.material3)
   implementation(libs.androidx.lifecycle.common)
   implementation(libs.androidx.lifecycle.process)
   implementation(libs.androidx.lifecycle.runtime.compose)

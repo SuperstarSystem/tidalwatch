@@ -48,6 +48,7 @@ androidx.compose:compose-bom:2026.12.00
 androidx.concurrent:concurrent-futures-ktx:1.1.0
 androidx.concurrent:concurrent-futures:1.1.0
 androidx.core:core-ktx:1.19.0
+androidx.core:core-remoteviews:1.1.0
 androidx.core:core-viewtree:1.0.0
 androidx.core:core:1.19.0
 androidx.customview:customview-poolingcontainer:1.0.0
@@ -56,8 +57,19 @@ androidx.datastore:datastore-core-android:1.3.0
 androidx.datastore:datastore-core-okio-jvm:1.3.0
 androidx.datastore:datastore-core-okio:1.3.0
 androidx.datastore:datastore-core:1.3.0
+androidx.datastore:datastore-preferences-android:1.3.0
+androidx.datastore:datastore-preferences-core-android:1.3.0
+androidx.datastore:datastore-preferences-core:1.3.0
+androidx.datastore:datastore-preferences-external-protobuf:1.3.0
+androidx.datastore:datastore-preferences-proto:1.3.0
+androidx.datastore:datastore-preferences:1.3.0
 androidx.datastore:datastore:1.3.0
 androidx.emoji2:emoji2:1.7.0
+androidx.glance:glance-appwidget-external-protobuf:1.2.0
+androidx.glance:glance-appwidget-proto:1.2.0
+androidx.glance:glance-appwidget:1.2.0
+androidx.glance:glance-material3:1.2.0
+androidx.glance:glance:1.2.0
 androidx.graphics:graphics-path:1.1.0
 androidx.graphics:graphics-shapes-android:1.0.1
 androidx.graphics:graphics-shapes:1.0.1
@@ -113,6 +125,7 @@ androidx.versionedparcelable:versionedparcelable:1.1.1
 androidx.window:window-core-android:1.5.0
 androidx.window:window-core:1.5.0
 androidx.window:window:1.5.0
+androidx.work:work-runtime-ktx:2.12.0
 androidx.work:work-runtime:2.12.0
 com.anthropic:anthropic-java-core:3.27.0
 com.fasterxml.jackson.core:jackson-annotations:2.18.13
@@ -140,6 +153,8 @@ org.jetbrains.kotlin:kotlin-reflect:1.9.0
 org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.0
 org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.0
 org.jetbrains.kotlin:kotlin-stdlib:2.5.0
+org.jetbrains.kotlinx:atomicfu-jvm:0.28.0
+org.jetbrains.kotlinx:atomicfu:0.28.0
 org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0
 org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0
