@@ -299,11 +299,11 @@ New, small additions:
 
 - **App lock** (optional, off by default): the app's own PIN and/or fingerprint/face unlock (BiometricPrompt), as separate options that can be used alone or together. Changed 22 Dec 2026 from "PIN only" at the user's request.
 - **Hide in recent apps** (optional): the app shows blank in the app switcher and blocks screenshots.
-- **Home-screen widget:** later, not in version 1. Kept simple: the current status (e.g. "Shark week day 3" or
-  "About 9 days to go"), today's flow with a quick way to change it, and the started/ended button. No symptoms on
-  the widget. (Asked for again 29 Dec 2026; a web app cannot make Android widgets, so this waits for the native app.)
-- **Flow carries over:** during shark week, a new day starts with yesterday's flow, marked "same as yesterday" until
-  it is changed or kept. (Added to the web app 29 Dec 2026.)
+- **Home-screen widget:** later, not in version 1. A later idea, not decided (the user asked again,
+  29 Dec 2026): kept simple, with the current status (e.g. "Shark week day 3"), today's flow with a quick way to change
+  it, and the started/ended button.
+- **Flow carries over** (in the web app since 29 Dec 2026; not decided for Android): during shark week, a new day
+  starts with yesterday's flow, marked "same as yesterday" until it is changed or kept.
 
 ### App lock (built)
 
