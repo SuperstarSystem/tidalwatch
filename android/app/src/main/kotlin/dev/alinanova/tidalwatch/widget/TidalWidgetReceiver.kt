@@ -44,7 +44,8 @@ class WidgetClockReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     // Whatever else reaches it is ignored, a broadcast from another app included.
     if (intent.action !in CLOCK_ACTIONS) return
-    val pending = goAsync()
-    refresh(context)?.clockChanged { pending.finish() } ?: pending.finish()
+    // Null when called other than by a broadcast, as a test does.
+    val pending: PendingResult? = goAsync()
+    refresh(context)?.clockChanged { pending?.finish() } ?: pending?.finish()
   }
 }
