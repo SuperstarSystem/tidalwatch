@@ -117,8 +117,18 @@
     <string name="log_day">Day</string>
     <!-- The date picker, at the top of the dialog above the long date: tells what the calendar is for. Sentence case, short, no full stop. Its buttons are button_cancel and button_ok. -->
     <string name="date_picker_title">Select date</string>
-    <!-- Log screen: heading over the chips flow_none to flow_heavy. -->
+    <!-- Log screen: heading over the flow slider, and what a screen reader calls the slider on Home and Log. -->
     <string name="log_flow">Flow</string>
+    <!-- Home and Log, under the flow slider, when the app copied yesterday's flow into today and the user has not looked at it yet. Two short sentences, calm, no blame. Followed by the button flow_keep. -->
+    <string name="flow_carried">Same as yesterday. Change it if today is different, or keep it.</string>
+    <!-- Home and Log, button under flow_carried: the copied flow stays as it is. Short. Not the same place as button_keep, which keeps data. -->
+    <string name="flow_keep">Keep it</string>
+    <!-- Read aloud by a screen reader as the state of the flow slider when no flow is logged for the day: not "none", which is a flow word of its own. Short. -->
+    <string name="flow_nothing_chosen">Nothing chosen</string>
+    <!-- Action of the flow slider for a screen reader: moves to the next lighter flow word, such as from medium to light. One word. -->
+    <string name="flow_lighter">Lighter</string>
+    <!-- Action of the flow slider for a screen reader: moves to the next heavier flow word, such as from light to medium. One word. -->
+    <string name="flow_heavier">Heavier</string>
     <!-- Log screen: heading over the symptom chips. -->
     <string name="log_feels">How it feels</string>
     <!-- Log screen: label of the field for a word of one's own. -->

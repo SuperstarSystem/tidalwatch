@@ -27,7 +27,7 @@ import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.ButtonRow
 import dev.alinanova.tidalwatch.ui.common.ChipRow
-import dev.alinanova.tidalwatch.ui.common.FlowChips
+import dev.alinanova.tidalwatch.ui.common.FlowSlider
 import dev.alinanova.tidalwatch.ui.common.PlainChip
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
@@ -147,7 +147,12 @@ private fun QuickCardView(state: HomeState, onEvent: (HomeEvent) -> Unit) {
           fontWeight = FontWeight.Bold,
       )
       if (quick.flows) {
-        FlowChips(quick.flow, { onEvent(HomeEvent.FlowTapped(state.today, it)) })
+        FlowSlider(
+            quick.flow,
+            quick.flowCarried,
+            { onEvent(HomeEvent.FlowTapped(state.today, it)) },
+            { onEvent(HomeEvent.KeepFlow(state.today)) },
+        )
       }
       ChipRow {
         for (name in quick.symptoms) {

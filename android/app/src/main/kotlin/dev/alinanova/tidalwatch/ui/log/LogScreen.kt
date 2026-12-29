@@ -28,7 +28,7 @@ import dev.alinanova.tidalwatch.ui.common.DateField
 import dev.alinanova.tidalwatch.ui.common.Days
 import dev.alinanova.tidalwatch.ui.common.FieldLabel
 import dev.alinanova.tidalwatch.ui.common.FieldLook
-import dev.alinanova.tidalwatch.ui.common.FlowChips
+import dev.alinanova.tidalwatch.ui.common.FlowSlider
 import dev.alinanova.tidalwatch.ui.common.StartedSheet
 import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
@@ -99,7 +99,12 @@ private fun Saved(noteUnkept: Boolean, modifier: Modifier = Modifier) {
 private fun FlowSection(state: LogState, onEvent: (LogEvent) -> Unit) {
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     FieldLabel(stringResource(R.string.log_flow))
-    FlowChips(state.flow, { onEvent(LogEvent.FlowTapped(state.day, it)) })
+    FlowSlider(
+        state.flow,
+        state.flowCarried,
+        { onEvent(LogEvent.FlowTapped(state.day, it)) },
+        { onEvent(LogEvent.KeepFlow(state.day)) },
+    )
   }
 }
 
