@@ -40,12 +40,16 @@ internal class LockParts(
  * [remove] may be called from anywhere. It starts [Phase.UNKNOWN] and fails closed: whatever goes
  * wrong, the app is not opened.
  *
+ * [changed] is called after each change of what is stored of the lock, for what shows the lock from
+ * outside the app (the widget).
+ *
  * The values of [phase], [screen] and [window] are up to date as soon as a function returns, so
  * that a screen made anew right after sees them.
  */
 internal class AppLock(
     private val parts: LockParts,
     private val scope: CoroutineScope,
+    private val changed: () -> Unit = {},
     deleteEverything: suspend () -> Boolean,
 ) {
   private val phases = MutableStateFlow(Phase.UNKNOWN)
@@ -59,6 +63,7 @@ internal class AppLock(
   private val keeper =
       LockKeeper(parts.store, parts.clock, LockMark(parts.store, parts.gate::hasScreenLock)) {
         refresh()
+        changed()
       }
   private val door = LockDoor(keeper, parts.hasher, parts.gate)
   private val pad = LockPad(keeper, door, scope, deleteEverything, ::open)

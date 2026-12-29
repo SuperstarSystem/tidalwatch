@@ -58,6 +58,17 @@
                 android:resource="@xml/tidal_widget_info" />
         </receiver>
 
+        <!-- The clock, the zone or the language changed: the widget's day job is aimed again and
+             the widget drawn again. All three are exempt from the limits on implicit broadcasts
+             for manifest receivers. Not exported: only the system sends them. -->
+        <receiver android:name=".widget.WidgetClockReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- WorkManager is started on demand, so that starting the app opens no file. Only its own
              entry goes: lifecycle starts from the same provider. -->
         <provider

@@ -27,6 +27,8 @@ class TidalWatchApp : Application(), Configuration.Provider {
     container.followTheFront()
     // Nor does this: it waits for the app to leave the screen.
     container.followTheBack()
+    // Nor does this: it waits for a change, and draws only while a widget is placed.
+    container.widget.follow(container.widgetChanges)
     // Android keeps the channels itself, so this opens no file of the app's.
     container.reminders.notifier.createChannels()
   }
