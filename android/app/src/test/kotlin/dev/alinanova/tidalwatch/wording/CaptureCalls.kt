@@ -46,11 +46,16 @@ fun unguardedCaptures(androidDir: File): List<String> {
 
 private fun namesLibrary(code: String) = LIBRARY in code.replace("`", "").replace(SPACED_DOT, ".")
 
-/** The helper's file takes what it needs and no more, and takes one picture in one place. */
+/** The pictures the helper's file takes: one of a Compose screen, one of a view (the widget). */
+private const val PICTURES = 2
+
+/**
+ * The helper's file takes what it needs and no more, and takes each kind of picture in one place.
+ */
 private fun isAsAgreed(code: String): Boolean {
   val (imports, rest) = code.lines().partition { it in HELPER_IMPORTS }
   val body = rest.joinToString("\n")
   return imports.size == HELPER_IMPORTS.size &&
       !namesLibrary(body) &&
-      CAPTURE.findAll(body).count() == 1
+      CAPTURE.findAll(body).count() == PICTURES
 }

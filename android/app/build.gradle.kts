@@ -464,6 +464,7 @@ dependencies {
   implementation(libs.listenablefuture)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
+  testImplementation(libs.androidx.glance.appwidget.testing)
   testImplementation(libs.androidx.lifecycle.runtime)
   testImplementation(libs.androidx.room3.testing)
   testImplementation(libs.androidx.test.monitor)

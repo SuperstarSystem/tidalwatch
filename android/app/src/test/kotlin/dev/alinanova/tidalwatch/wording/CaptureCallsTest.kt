@@ -20,6 +20,8 @@ class CaptureCallsTest {
       import $library.captureRoboImage
 
       fun captureGuarded(name: String) = onRoot().captureRoboImage(name)
+
+      fun View.captureGuarded(name: String) = captureRoboImage(name)
       """
           .trimIndent()
 
@@ -51,6 +53,13 @@ class CaptureCallsTest {
         )
 
     for (code in planted) assertEquals(code, listOf(SOMEWHERE), plant(SOMEWHERE, code))
+  }
+
+  @Test
+  fun `the helper without one of its two pictures is caught`() {
+    val without = helper.lines().filterNot { "View.captureGuarded" in it }.joinToString("\n")
+
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, without))
   }
 
   @Test
