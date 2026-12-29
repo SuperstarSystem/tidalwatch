@@ -120,6 +120,37 @@ nav button.on{color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion: reduce){.tide svg{animation:none}}
 .fact{color:var(--muted);font-size:14px;margin:14px 6px}
 .qrow{margin-top:8px}
+/* flow slider */
+.flow{margin-top:6px}
+.flow .fval{font-weight:650;font-size:18px;min-height:26px}
+.flow input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:4px 0 0;touch-action:pan-y}
+.flow input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--line),#f4b0a8 25%,#ef7f74 50%,#d23f35 75%,#8e1a1a)}
+.flow input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--line),#f4b0a8 25%,#ef7f74 50%,#d23f35 75%,#8e1a1a)}
+.flow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-12px;border-radius:50%;background:var(--accent);border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.flow input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid var(--card)}
+.flow.unset input[type=range]::-webkit-slider-thumb{background:var(--muted);opacity:.6}
+.flow.unset input[type=range]::-moz-range-thumb{background:var(--muted);opacity:.6}
+.flow .ticks{display:flex;justify-content:space-between;margin:0 -6px}
+.flow .ticks button{min-height:40px;padding:4px 6px;border:0;background:none;color:var(--muted);font-size:14px}
+.flow .ticks button.on{color:var(--ink);font-weight:700}
+.flow .clear{min-height:36px;padding:2px 0;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline}
+/* "tracking" badge while shark week is on */
+.tracking{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;padding:4px 12px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600}
+.tracking i{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+@media (prefers-reduced-motion: reduce){.tracking i{animation:none}}
+button.big{width:100%;min-height:62px;font-size:19px}
+/* symptom groups on the Log tab */
+details.grp{border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--bg)}
+details.grp summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 16px;cursor:pointer;font-weight:600}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary::after{content:"▾";color:var(--muted);transition:transform .2s}
+details.grp[open] summary::after{transform:rotate(180deg)}
+details.grp summary .cnt{margin-left:auto;margin-right:10px;color:var(--muted);font-weight:400;font-size:14px}
+details.grp .chips{padding:0 12px 14px}
+details.grp .chip{background:var(--card)}
+details.grp .chip.on{background:var(--accent)}
+details.grp .row{padding:0 12px 14px}
 #lock{position:fixed;inset:0;z-index:8;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto;text-align:center}
 #lock h1{margin:0 0 6px}
 #lock .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(320px,100%);margin-top:14px}
@@ -272,12 +303,18 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 15; // keep in step with CACHE in sw.js
+const APP_VERSION = 16; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
   'absorbent underwear', 'cup', 'tampons'];
 const FLOWS = ['none', 'spotting', 'light', 'medium', 'heavy'];
+// How the Log tab groups the symptoms. Anything not listed (their own) goes in "Your own".
+const SYMPTOM_GROUPS = [
+  ['Body', ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'nausea', 'skin breakouts']],
+  ['Mood & mind', ['low mood', 'irritable', 'anxious', 'dysphoria']],
+  ['Energy & sleep', ['tiredness', 'trouble sleeping', 'cravings']],
+];
 const SHARK_FACTS = [
   'Sharks have been around for over 400 million years, long before the dinosaurs.',
   "Sharks have no bones. Their skeletons are made of bendy cartilage.",
@@ -733,6 +770,25 @@ function toggleSym(date, x) {
   });
 }
 
+// The flow slider: a bar from none to heavy, with tappable words under it.
+function flowSliderHtml(flow) {
+  const i = FLOWS.indexOf(flow);
+  return `<div class="flow ${i < 0 ? 'unset' : ''}">
+    <div class="fval" id="fval">${i < 0 ? '<span class="small">Not logged yet. Slide or tap a word.</span>' : esc(flow)}</div>
+    <input type="range" id="fslide" min="0" max="${FLOWS.length - 1}" step="1" value="${i < 0 ? 0 : i}" aria-label="Flow">
+    <div class="ticks">${FLOWS.map(f => `<button class="${f === flow ? 'on' : ''}" data-fset="${f}">${f}</button>`).join('')}</div>
+    ${i >= 0 ? '<button class="clear" id="fclear">clear</button>' : ''}</div>`;
+}
+// onSet(flow or '') is called when the flow is picked or cleared.
+function wireFlowSlider(onSet) {
+  const s = $('fslide');
+  s.oninput = () => { $('fval').textContent = FLOWS[s.value]; };
+  s.onchange = () => onSet(FLOWS[s.value]);
+  $('view').querySelectorAll('[data-fset]').forEach(b => b.onclick = () => onSet(b.dataset.fset));
+  if ($('fclear')) $('fclear').onclick = () => onSet('');
+}
+function setFlow(date, f) { updateLog(date, l => { l.flow = f; }); }
+
 // ---------- Screens ----------
 function renderHome() {
   const today = todayStr(), p = predict(S.starts), act = activeStart(today);
@@ -772,21 +828,17 @@ function renderHome() {
   const ha = symptomHintsAfter(S.starts, S.ends, S.logs)[0];
   if (ha) hint += `<div class="sub">After shark week you've often logged ${esc(ha.name)}. Just a pattern, not a promise.</div>`;
   const tl = S.logs[today] || {};
-  const showFlow = !!act || !!tl.flow || (p.kind === 'ok' && Math.abs(diffDays(p.next, today)) <= 3);
-  const qsyms = mostUsedSymptoms(S.logs, 6, DEFAULT_SYMPTOMS);
-  (tl.symptoms || []).forEach(x => { if (qsyms.indexOf(x) < 0) qsyms.push(x); });
+  const tsyms = tl.symptoms || [];
   const quick = `<div class="card" id="quick"><h2>${act ? "How's the water today? 🌊" : "How's today?"}</h2>
-    ${showFlow ? `<div class="chips qrow">${FLOWS.map(f => `<button class="chip ${tl.flow === f ? 'on' : ''}" data-qflow="${f}">${f}</button>`).join('')}</div>` : ''}
-    <div class="chips qrow">${qsyms.map(x => `<button class="chip ${(tl.symptoms || []).indexOf(x) >= 0 ? 'on' : ''}" data-qsym="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip" id="qMore">More…</button></div></div>`;
+    ${flowSliderHtml(tl.flow || '')}
+    <div class="sub">${tsyms.length ? 'Feeling today: ' + esc(tsyms.join(', ')) : 'No symptoms logged today.'}</div>
+    <button id="qMore" style="width:100%;margin-top:10px">${tsyms.length ? 'Change symptoms' : 'Add symptoms'}</button></div>`;
   const todayLog = S.logs[today], unc = act ? null : recentUncovered(today);
   $('view').innerHTML = `
-    <div class="card"><div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
+    <div class="card">${act ? '<div class="tracking"><i></i>Tracking shark week</div>' : ''}<div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
     ${unc ? `<div class="card"><div>You logged ${esc(S.logs[unc].flow)} recently. Did shark week start?</div>
       <button id="bUnc" class="primary" style="width:100%;margin-top:10px">Check</button></div>` : ''}
-    <div class="row">
-      <button class="primary" id="bStart">Shark week started</button>
-      <button id="bEnd" ${act ? '' : 'disabled'}>Shark week ended</button>
-    </div>
+    ${act ? '<button class="primary big" id="bEnd">Shark week ended</button>' : '<button class="primary big" id="bStart">Shark week started</button>'}
     <div class="row" style="margin-top:10px">
       <button id="bLog">Log today${todayLog ? ' (edit)' : ''}</button>
       <button id="bPast">Add an earlier one</button>
@@ -799,24 +851,23 @@ function renderHome() {
       ${tipsNote ? '<div class="small" style="margin-top:10px">' + esc(tipsNote) + '</div>' : ''}</div>` : ''}
     <div class="fact">🦈 Shark fact: ${esc(factOfDay(today, SHARK_FACTS))}</div>`;
   if ($('tipsOut')) $('tipsOut').textContent = shownTips(); // plain text only
-  $('bStart').onclick = async () => {
+  if ($('bStart')) $('bStart').onclick = async () => {
     const d = await askDate('When did it start?', 'Today is fine, or pick an earlier day.', 'Save', today);
     if (!d) return;
     if (S.starts.indexOf(d) < 0) S.starts.push(d);
     S.starts.sort(); save(); render();
   };
-  $('bEnd').onclick = async () => {
+  if ($('bEnd')) $('bEnd').onclick = async () => {
     const d = await askDate('When did it end?', 'The last day of shark week.', 'Save', today, act);
     if (!d) return;
     S.ends[act] = d; save(); render();
   };
   $('bLog').onclick = () => { logDate = today; go('log'); };
   $('bPast').onclick = addEarlier;
-  $('view').querySelectorAll('[data-qflow]').forEach(b => b.onclick = () => {
-    toggleFlow(today, b.dataset.qflow); renderHome();
+  wireFlowSlider(f => {
+    setFlow(today, f); renderHome();
     if (uncoveredFlowDay(today)) askStarted(today).then(renderHome);
   });
-  $('view').querySelectorAll('[data-qsym]').forEach(b => b.onclick = () => { toggleSym(today, b.dataset.qsym); renderHome(); });
   $('qMore').onclick = () => { logDate = today; go('log'); };
   if ($('bUnc')) $('bUnc').onclick = async () => { await askStarted(unc); render(); };
   if ($('bTips')) { $('bTips').onclick = getTips; $('tipNotes').onchange = e => { S.settings.includeNotes = e.target.checked; save(); }; }
@@ -859,28 +910,50 @@ async function editPast(st) {
   saveRange(st, r); save(); render();
 }
 
+// Which symptom groups are open on the Log tab, and for which day.
+let openGroups = null, openGroupsDay = null;
 function renderLog() {
   const log = S.logs[logDate] || {};
   const syms = DEFAULT_SYMPTOMS.concat(S.settings.customSymptoms);
+  const picked = log.symptoms || [];
+  const grouped = new Set();
+  SYMPTOM_GROUPS.forEach(g => g[1].forEach(x => grouped.add(x)));
+  const own = syms.concat(picked).filter((x, i, a) => !grouped.has(x) && a.indexOf(x) === i);
+  const groups = SYMPTOM_GROUPS.concat([['Your own', own]]);
+  // a new day opens the groups that already have something picked
+  if (openGroupsDay !== logDate) {
+    openGroupsDay = logDate;
+    openGroups = new Set(groups.filter(g => g[1].some(x => picked.indexOf(x) >= 0)).map(g => g[0]));
+  }
+  const chip = x => `<button class="chip ${picked.indexOf(x) >= 0 ? 'on' : ''}" data-sym="${esc(x)}">${esc(x)}</button>`;
+  const grpHtml = groups.map(([name, list]) => {
+    const n = list.filter(x => picked.indexOf(x) >= 0).length;
+    const extra = name === 'Your own'
+      ? `<div class="row"><input type="text" id="cs" placeholder="e.g. sore knees" style="flex:2 1 160px"><button id="csAdd" style="flex:1 1 90px">Add</button></div>` : '';
+    return `<details class="grp" data-grp="${esc(name)}" ${openGroups.has(name) ? 'open' : ''}>
+      <summary>${esc(name)}<span class="cnt">${n ? n + ' picked' : ''}</span></summary>
+      ${list.length ? `<div class="chips">${list.map(chip).join('')}</div>` : ''}${extra}</details>`;
+  }).join('');
   $('view').innerHTML = `
     <div class="card">
       <label for="ld" style="margin-top:0">Day</label>
       <input type="date" id="ld" value="${logDate}" max="${todayStr()}">
       <label>Flow</label>
-      <div class="chips">${FLOWS.map(f => `<button class="chip ${log.flow === f ? 'on' : ''}" data-flow="${f}">${f}</button>`).join('')}</div>
+      ${flowSliderHtml(log.flow || '')}
       <label>How it feels</label>
-      <div class="chips">${syms.map(x => `<button class="chip ${(log.symptoms || []).indexOf(x) >= 0 ? 'on' : ''}" data-sym="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <label>Add your own</label>
-      <div class="row"><input type="text" id="cs" placeholder="e.g. sore knees" style="flex:2 1 160px"><button id="csAdd" style="flex:1 1 90px">Add</button></div>
+      ${grpHtml}
       <label for="note">Note</label>
       <textarea id="note" placeholder="Anything you want to remember">${esc(log.note || '')}</textarea>
       <div class="small" style="margin-top:8px">Saved on this phone as you go.</div>
     </div>`;
   const update = fn => updateLog(logDate, fn);
   $('ld').onchange = e => { if (e.target.value) { logDate = e.target.value; renderLog(); } };
-  $('view').querySelectorAll('[data-flow]').forEach(b => b.onclick = () => {
-    update(l => { l.flow = l.flow === b.dataset.flow ? '' : b.dataset.flow; }); renderLog();
+  wireFlowSlider(f => {
+    update(l => { l.flow = f; }); renderLog();
     if (uncoveredFlowDay(logDate)) askStarted(logDate).then(renderLog);
+  });
+  $('view').querySelectorAll('details.grp').forEach(d => d.ontoggle = () => {
+    if (d.open) openGroups.add(d.dataset.grp); else openGroups.delete(d.dataset.grp);
   });
   $('view').querySelectorAll('[data-sym]').forEach(b => b.onclick = () => {
     update(l => {
@@ -893,6 +966,7 @@ function renderLog() {
     const v = $('cs').value.trim().slice(0, 40);
     if (!v) return;
     if (syms.indexOf(v) < 0) S.settings.customSymptoms.push(v);
+    openGroups.add('Your own');
     update(l => { l.symptoms = l.symptoms || []; if (l.symptoms.indexOf(v) < 0) l.symptoms.push(v); });
     renderLog();
   };
