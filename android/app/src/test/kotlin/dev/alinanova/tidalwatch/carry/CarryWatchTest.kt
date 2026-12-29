@@ -6,7 +6,10 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.repo.FakeLogRepository
 import dev.alinanova.tidalwatch.core.repo.FakeSettingsRepository
+import dev.alinanova.tidalwatch.core.repo.LogRepository
+import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Writes
+import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,5 +85,28 @@ class CarryWatchTest {
     dates.emit(TODAY.plusDays(1))
     runCurrent()
     assertEquals(true, carriedOn(TODAY.plusDays(1)))
+  }
+
+  @Test
+  fun `logs that cannot be read are not said to be a save that failed`() = runTest {
+    val unreadable =
+        object : LogRepository by logs {
+          override suspend fun read(): History = throw IOException("made up")
+        }
+    val failures = Failures()
+    val watch =
+        CarryWatch(
+            CarryFlow(unreadable, settings),
+            dates,
+            Writes(backgroundScope, failures),
+            {},
+            backgroundScope,
+        )
+    dates.emit(TODAY)
+    watch.start()
+    runCurrent()
+
+    assertNull(failures.waiting.value)
+    assertNull(carriedOn(TODAY))
   }
 }
