@@ -71,6 +71,10 @@ and is looked at in the merge review.
 - A failed comparison leaves the drawn picture and a side-by-side one in
   `app/build/outputs/roborazzi/`, which GitHub uploads with the reports.
 - A plain `./gradlew test` takes and compares no pictures. `check` does.
+- The widget is a RemoteViews, not a Compose screen. Its pictures are made by composing it with
+  `GlanceRemoteViews`, applying the result to a view, and capturing that view with
+  `View.captureGuarded` (see "Wording guard"). Its content is also asserted, without a picture,
+  with `glance-appwidget-testing` under Robolectric.
 
 ## Contrast
 
@@ -133,7 +137,11 @@ A new text is covered like this:
 - A new public `List<String>` at the top level of `:core` must be named in
   `CORE_TEXT_LISTS`, or a test fails. So does a public top-level property with no written type.
 - A new screenshot test takes its pictures with `captureGuarded`. A test fails if anything else
-  names Roborazzi.
+  names Roborazzi. The widget's pictures use `View.captureGuarded`, which reads every `TextView`
+  text and every content description (also state descriptions and pane titles) under the view, and
+  fails if it read none, so that an empty read cannot pass. `CaptureCallsTest` expects exactly two
+  picture calls in `ScreenshotSettings.kt`, one for a Compose screen and one for a view, and no
+  other mention of the library in that file.
 - A folder added to `guardedTextRoots`, or a third module, must also be declared as an input of the
   test task, or a change there may not run the guard again.
 
@@ -235,6 +243,22 @@ The other three are removed in the app's manifest, because the one job here does
 
 Its documentation does not warn against removing them. A job that needs one of these must bring the
 permission back first.
+
+The widget adds no permission. `INTERNET`, `USE_BIOMETRIC` and the rest are as they were, and
+`ManifestTest` is unchanged. Its release manifest gains these components. All are kept: Glance's
+documentation does not say that any may be removed, and a widget that has lost one fails when a
+tap or an update reaches it.
+
+| Component | Exported | Why it is there |
+|---|---|---|
+| `TidalWidgetReceiver` (the app's) | yes, `APPWIDGET_UPDATE` | Every widget provider must be: Android sends it the updates |
+| `WidgetClockReceiver` (the app's) | no; `TIME_SET`, `TIMEZONE_CHANGED`, `LOCALE_CHANGED` | The day job is aimed again and the widget redrawn. All three are on Android's list of implicit broadcasts that a manifest receiver may still have. `DATE_CHANGED` is not, and was never delivered |
+| `androidx.glance.appwidget.action.ActionTrampolineActivity`, `InvisibleActionTrampolineActivity` | no | Glance starts an activity from a tap through them |
+| `ActionCallbackBroadcastReceiver` | no | Runs a tap's callback (the flow tap) |
+| `UnmanagedSessionReceiver` | no | Glance's own sessions |
+| `MyPackageReplacedReceiver` (`MY_PACKAGE_REPLACED`) | no | Glance draws again after an update of the app |
+| `GlanceRemoteViewsService` | yes, guarded by `BIND_REMOTEVIEWS` | Lists in widgets; only the system can bind it |
+| `androidx.core.widget.RemoteViewsCompatService` | no, guarded by `BIND_REMOTEVIEWS` | The same, from core |
 
 ## Versions, keep rules and workflows
 
@@ -344,6 +368,51 @@ Seen with the finished app on the same two emulators, with the system log watche
   The debug build still writes them. After a WorkManager upgrade, check the methods and the APK
   again. The rule does not reach the one `printStackTrace` in `WorkTypeConverters`, which reads the
   content triggers of a job; this app's job has none.
+
+## The home-screen widget
+
+Tried on 29 December 2026 with Glance 1.2.0 (`DESIGN.md`, "Home-screen widget").
+
+- **Size.** The preview APK went from 6,151,222 to 6,401,030 bytes (+249,808, +4.1%). The release
+  list gained 15 artifacts and no existing one changed version: `glance`, `glance-appwidget`,
+  `glance-appwidget-proto`, `glance-external-protobuf` and `glance-material3` 1.2.0;
+  `core-remoteviews` 1.1.0; `datastore-preferences`, `-core`, `-proto` and `-external-protobuf`
+  1.3.0 (with their `-android` variants); `work-runtime-ktx` 2.12.0 (empty); `atomicfu` 0.28.0.
+  Test only: `glance-appwidget-testing` 1.2.0.
+- **Glance runs each widget's session as unique work** (`SessionWorker`) on the app's own
+  WorkManager. It is the same one as the reminder job's, so its start-up and log rules apply.
+- **The day change.** The bar: with the phone asleep over midnight, the widget shows the new date
+  within a minute of the screen turning on. Measured on `tidalwatch-pixel10-api37` and
+  `tidalwatch-pixel6-api36` with a throwaway widget, each candidate aimed at midnight plus 30
+  seconds: a WorkManager job aimed again at each run; inexact `AlarmManager.set(RTC)`; inexact
+  `setAndAllowWhileIdle(RTC_WAKEUP)`; `updatePeriodMillis` (30 minutes); a manifest receiver for
+  `DATE_CHANGED`.
+  - Awake at midnight: the job ran at +30.0 seconds.
+  - Screen off, no idle: everything at about +67 seconds.
+  - Deep idle, reached by stepping (`dumpsys deviceidle step deep` to IDLE, the way a real phone
+    gets there), the job alone: the new date was drawn 3.2 seconds after the screen turned on, on
+    both. The RTC alarm was deferred by about an hour. `updatePeriodMillis` is too coarse.
+    `DATE_CHANGED` never came.
+  - **Decision:** the job alone, aimed at the next midnight plus 30 seconds and aimed again at each
+    run with `setNextScheduleTimeOverride` (the reminder job's pattern). No alarms,
+    `updatePeriodMillis="0"`, no permission. It exists exactly while a widget is placed.
+  - **A trap:** `deviceidle force-idle` stays on after the screen turns on, which a real phone does
+    not, so the job waited until it was lifted. That is an artifact of the test, not a real case.
+    Also `am set-standby-bucket rare` did not take with a widget placed (it stayed active), so
+    that case was not measured.
+- **To repeat it on an emulator.** `adb root`, `settings put global auto_time 0`, then
+  `cmd alarm set-time <ms>` to 23:56 before the job is scheduled (WorkManager counts in elapsed
+  time), screen off, `dumpsys battery unplug`, `dumpsys deviceidle step deep` until
+  `dumpsys deviceidle get deep` says IDLE, wait past midnight, `input keyevent 224`.
+- **The widget's rules.**
+  - It reads with `logs.read()`, never the `history` flow, which may wait for ever.
+  - It never calls `LockKeeper.read()`, which changes the mark. It reads `LockStore` only, and a
+    lock that cannot be read counts as a lock.
+  - State comes from the stores each time: a widget's process may be killed between taps.
+  - Nothing runs on the main thread in a receiver. Each uses `goAsync` and the app's scope.
+  - With no `TidalWatchApp` (the phone's own backup) the receivers and callbacks do nothing, and
+    the day job asks to be run again.
+  - A write from the widget goes through the save queue, after `finishCutShortDelete()`.
 
 ## The phone's own backup
 
@@ -461,6 +530,8 @@ the user. `SettingsOfTheLibraryTest` holds this table too.
 
 - Declare every library the code uses directly, even one that another library already brings
   in. `buildHealth` asks for this.
+- Jetpack Glance (`glance-appwidget`, `glance-material3`) is for the widget; `glance-appwidget-testing`
+  is test only. Its versions are in `gradle/libs.versions.toml` as every other.
 - `mise run deps` rewrites the dependency list. Run it only for a change that means to alter it.
   Nothing else creates the file.
 - `gradle/verification-metadata.xml` holds the SHA-256 of every file Gradle downloads: libraries,
