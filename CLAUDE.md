@@ -1,8 +1,9 @@
 # Tidal Watch
 
-A small, calm tracker for "shark week". This repository holds the working web app at the top
-level (`index.html`, `sw.js`; GitHub Pages serves it from `main`) and the native Android
-app being built under `android/`. The repository is `SuperstarSystem/tidalwatch` (renamed from `shark-week` on 24 Dec 2026; older
+A small, calm tracker for "shark week". The app is the native Android app under `android/`.
+The top level also holds the first web app (`index.html`, `sw.js`; GitHub Pages still serves
+it from `main`), which is retired: nobody uses it and it gets no new work (the maintainer,
+29 Dec 2026). The repository is `SuperstarSystem/tidalwatch` (renamed from `shark-week` on 24 Dec 2026; older
 documents may still use the old name, and the web app now lives at
 `https://superstarsystem.github.io/tidalwatch/`).
 
@@ -11,11 +12,11 @@ Read before any work:
 - `HANDOFF.md`: the product rules (section 2), the decisions, the shape of the code, how to
   prove the Android app matches the web app, and the traps.
 - `DESIGN.md`: every product and technical decision. It wins on what to build.
-- `index.html`, `sw.js`: the web app is a prototype. It shows what the app is meant to do and
-  the wording used so far; it is a reference, not a source of truth (the maintainer,
-  23 Dec 2026). Where Android's conventions, current documentation or good sense point
-  elsewhere, do the better thing and note the difference in `DESIGN.md`. This replaces what
-  `HANDOFF.md` says about the web app winning on exact behaviour.
+- `index.html`, `sw.js`: the retired web app. It was the prototype the Android app started
+  from. It is not a reference for new work and the Android app does not have to match it
+  (the maintainer, 23 and 29 Dec 2026). This replaces what `HANDOFF.md` says about the web
+  app winning on exact behaviour. New features are planned from what the user asks for and
+  written into `DESIGN.md`.
 
 Where `HANDOFF.md` and this file differ on process (planning, branches, reviews, merging,
 which files swarm keeps at the top level), this file wins. On the product, `HANDOFF.md`
@@ -34,7 +35,7 @@ section 2 and `DESIGN.md` win, always.
   user). The maintainer added the second on 23 Dec 2026; it amends `HANDOFF.md` section 2,
   point 4.
 - No streaks and no guilt. Predictions are worded as guesses.
-- Small and simple: nothing that is not in `DESIGN.md` or the web app.
+- Small and simple: nothing that is not in `DESIGN.md`.
 - No names or personal details of real people in any file, plan, commit message or issue.
   Write "the user" and "the maintainer".
 
@@ -50,7 +51,7 @@ commit keystores, passwords, API keys, `local.properties`, real log data or back
   `.github/workflows/`, `.gitignore`, and swarm's own files (`.swarm.toml`, `CLAUDE.md`,
   `mise.toml`, `docs/superpowers/plans/`, `docs/specs/`).
 - Do not edit the web app files (`index.html`, `sw.js`, `manifest.webmanifest`, the icons,
-  `README.md`). Another session maintains them and pushes to `main`.
+  `README.md`). They are retired and stay as they are.
 - Update `DESIGN.md` in the same change when a decision changes or a new one is made.
 
 ## Git
