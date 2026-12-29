@@ -133,6 +133,7 @@ nav button.on{color:var(--accent);font-weight:700}
 .flow .ticks{display:flex;justify-content:space-between;margin:0 -6px}
 .flow .ticks button{min-height:40px;padding:4px 6px;border:0;background:none;color:var(--muted);font-size:14px}
 .flow .ticks button.on{color:var(--ink);font-weight:700}
+.linkish{min-height:36px;padding:2px 0;border:0;background:none;color:var(--ink);font-size:14px;text-decoration:underline}
 .flow .clear{min-height:36px;padding:2px 0;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline}
 /* "tracking" badge while shark week is on */
 .tracking{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;padding:4px 12px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600}
@@ -303,7 +304,7 @@ function applyTheme() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', th[3]);
 }
-const APP_VERSION = 16; // keep in step with CACHE in sw.js
+const APP_VERSION = 17; // keep in step with CACHE in sw.js
 const DEFAULT_SYMPTOMS = ['cramps', 'bloating', 'back pain', 'headache', 'chest tenderness', 'tiredness',
   'low mood', 'irritable', 'anxious', 'dysphoria', 'skin breakouts', 'cravings', 'nausea', 'trouble sleeping'];
 const GEAR_SUGGESTIONS = ['binder', 'packer', 'STP', 'compression top', 'tape', 'pads',
@@ -755,7 +756,9 @@ async function checkUpdates() {
 // Change one day's log like the Log tab does; an empty entry is removed.
 function updateLog(date, fn) {
   const l = S.logs[date] || { flow: '', symptoms: [], note: '' };
+  const before = l.flow;
   fn(l);
+  if (l.flow !== before || !l.flow) delete l.carried;
   const has = !!(l.flow || (l.symptoms || []).length || l.note);
   if (has) S.logs[date] = l; else delete S.logs[date];
   save();
@@ -787,7 +790,17 @@ function wireFlowSlider(onSet) {
   $('view').querySelectorAll('[data-fset]').forEach(b => b.onclick = () => onSet(b.dataset.fset));
   if ($('fclear')) $('fclear').onclick = () => onSet('');
 }
-function setFlow(date, f) { updateLog(date, l => { l.flow = f; }); }
+// During shark week, a new day starts with yesterday's flow, so it only needs changing if it changed.
+// It is marked as carried over until it is changed or confirmed.
+function carryFlow(today, act) {
+  if (!act || today === act) return;
+  const t = S.logs[today], y = S.logs[addDays(today, -1)];
+  if ((t && t.flow) || !y || !y.flow || y.flow === 'none') return;
+  const l = t || { flow: '', symptoms: [], note: '' };
+  l.flow = y.flow; l.carried = true;
+  S.logs[today] = l; save();
+}
+function setFlow(date, f) { updateLog(date, l => { l.flow = f; delete l.carried; }); }
 
 // ---------- Screens ----------
 function renderHome() {
@@ -827,10 +840,12 @@ function renderHome() {
   }
   const ha = symptomHintsAfter(S.starts, S.ends, S.logs)[0];
   if (ha) hint += `<div class="sub">After shark week you've often logged ${esc(ha.name)}. Just a pattern, not a promise.</div>`;
+  carryFlow(today, act);
   const tl = S.logs[today] || {};
   const tsyms = tl.symptoms || [];
   const quick = `<div class="card" id="quick"><h2>${act ? "How's the water today? 🌊" : "How's today?"}</h2>
     ${flowSliderHtml(tl.flow || '')}
+    ${tl.carried ? '<div class="small">Same as yesterday. Change it if today is different, or <button class="linkish" id="fkeep">keep it</button>.</div>' : ''}
     <div class="sub">${tsyms.length ? 'Feeling today: ' + esc(tsyms.join(', ')) : 'No symptoms logged today.'}</div>
     <div class="row" style="margin-top:10px"><button id="qMore">${tsyms.length ? 'Change symptoms' : 'Add symptoms'}</button>
       <button id="bPast">Add an earlier one</button></div></div>`;
@@ -860,6 +875,7 @@ function renderHome() {
     S.ends[act] = d; save(); render();
   };
   $('bPast').onclick = addEarlier;
+  if ($('fkeep')) $('fkeep').onclick = () => { delete S.logs[today].carried; save(); renderHome(); };
   wireFlowSlider(f => {
     setFlow(today, f); renderHome();
     if (uncoveredFlowDay(today)) askStarted(today).then(renderHome);
