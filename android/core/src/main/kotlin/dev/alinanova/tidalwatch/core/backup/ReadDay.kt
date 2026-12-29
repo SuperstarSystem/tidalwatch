@@ -8,6 +8,7 @@ import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 // What was logged for one day, as both shapes of a backup write it.
 
@@ -20,7 +21,7 @@ internal fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
   val flow = readFlow(day[Keys.FLOW], damage)
   val symptoms = readSymptoms(day[Keys.SYMPTOMS], damage)
   val note = readNote(day[Keys.NOTE], damage)
-  val log = DayLog(date, flow, symptoms, note).asKept()
+  val log = DayLog(date, flow, symptoms, note, readCarried(day[Keys.CARRIED])).asKept()
   if (log == null && damage.isNotEmpty()) {
     notes.add(BackupNote.Kind.BAD_DAY)
   } else {
@@ -28,6 +29,10 @@ internal fun readDay(date: LocalDate, day: JsonObject, notes: Notes): DayLog? {
   }
   return log
 }
+
+/** Only the JSON value true is carried. Anything else is not, and is not worth a note. */
+private fun readCarried(value: JsonElement?): Boolean =
+    value is JsonPrimitive && !value.isString && value.content == "true"
 
 private fun readFlow(value: JsonElement?, damage: MutableList<BackupNote.Kind>): FlowLevel? {
   val flow = value.textOrNull()?.let(FlowLevel::fromKey)

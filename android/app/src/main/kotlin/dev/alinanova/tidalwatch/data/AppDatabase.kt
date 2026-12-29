@@ -5,6 +5,7 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
@@ -23,7 +24,7 @@ internal const val DATABASE_NAME = "tidalwatch.db"
             DaySymptomEntity::class,
             NotStartEntity::class,
         ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @ColumnTypeConverters(DateConverters::class, FlowConverters::class)
@@ -36,6 +37,14 @@ internal abstract class AppDatabase : RoomDatabase() {
 
   abstract fun notStartDao(): NotStartDao
 }
+
+/** Version 2 adds the mark on a flow the app copied. A log that was there is not carried. */
+internal val MIGRATION_1_2 =
+    object : Migration(1, 2) {
+      override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE day_log ADD COLUMN carried INTEGER NOT NULL DEFAULT 0")
+      }
+    }
 
 /**
  * The phone's SQLite is usually built to overwrite what is deleted. It is asked for all the same,
@@ -75,6 +84,7 @@ internal fun appDatabase(
 ): AppDatabase =
     Room.databaseBuilder<AppDatabase>(context.applicationContext, DATABASE_NAME)
         .setDriver(driver)
+        .addMigrations(MIGRATION_1_2)
         .addCallback(SyncEveryWrite)
         .addCallback(WipeWhatIsDeleted)
         .build()

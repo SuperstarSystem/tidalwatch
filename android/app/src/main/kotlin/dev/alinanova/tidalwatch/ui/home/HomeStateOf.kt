@@ -41,7 +41,7 @@ internal fun homeState(
       hintAfter = symptomHintsAfter(history.sharkWeeks, history.logs).firstOrNull()?.name,
       headsUp = inWindow,
       startCard = if (active == null) startCardOf(history, today) else null,
-      loggedToday = today in history.logs,
+      loggedToday = history.logs[today]?.countsAsLogged == true,
       quick = quickCardOf(history, today, prediction, active != null),
       sheet = sheetOf(sheetKey, history),
   )

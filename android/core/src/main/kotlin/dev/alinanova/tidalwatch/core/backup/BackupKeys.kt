@@ -29,6 +29,9 @@ internal object Keys {
   const val SYMPTOMS = "symptoms"
   const val NOTE = "note"
 
+  /** Written only when true. A reader that does not know it ignores it. */
+  const val CARRIED = "carried"
+
   /** In the settings in version 1, beside them in version 2. */
   const val NOT_START = "notStart"
 

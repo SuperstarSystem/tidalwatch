@@ -9,6 +9,8 @@ private val REPEATED =
 private val ONCE = LOGGED.copy(symptoms = listOf("cramps", "tired", "bloated"))
 private val REVERSED = LOGGED.copy(symptoms = listOf("bloated", "tired", "cramps"))
 
+private val CARRIED = LOGGED.copy(carried = true)
+
 /** A function that takes a day in, as a case calls it on a repository that holds [SOME]. */
 private class Writer(val name: String, val write: suspend LogRepository.(DayLog) -> Unit)
 
@@ -31,6 +33,20 @@ internal val DAY_RULE_CASES: List<ContractCase<LogRepository>> = WRITERS.flatMap
         writer.write(this, ONCE)
         await(some(logs = listOf(ONCE)))
         writer.write(this, REVERSED)
+      },
+      leadsTo("${writer.name} keeps a flow as carried", some(logs = listOf(CARRIED))) {
+        writer.write(this, CARRIED)
+      },
+      leadsTo("${writer.name} keeps a day as not carried", some(logs = listOf(LOGGED))) {
+        writer.write(this, CARRIED)
+        await(some(logs = listOf(CARRIED)))
+        writer.write(this, LOGGED)
+      },
+      leadsTo(
+          "${writer.name} does not keep carried without a flow",
+          some(logs = listOf(LOGGED.copy(flow = null))),
+      ) {
+        writer.write(this, LOGGED.copy(flow = null, carried = true))
       },
       leadsTo("${writer.name} does not keep an empty day", some(logs = emptyList())) {
         writer.write(this, DayLog(MARCH_1, null, emptyList(), ""))

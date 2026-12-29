@@ -416,6 +416,18 @@ class HomeViewModelTest {
   }
 
   @Test
+  fun `a flow the app only carried over is not a log of today`() = runTest {
+    val logs = FakeLogRepository()
+    val model = model(logs)
+
+    logs.saveDay(log(0, FlowLevel.LIGHT).second.copy(carried = true))
+    assertFalse(model.now.loggedToday)
+
+    logs.saveDay(log(0, FlowLevel.LIGHT).second)
+    assertTrue(model.now.loggedToday)
+  }
+
+  @Test
   fun `Log today writes nothing here`() = runTest {
     val logs = FakeLogRepository()
     val model = model(logs)

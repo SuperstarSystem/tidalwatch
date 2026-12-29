@@ -140,4 +140,53 @@ class ReadAppBackupTest {
     assertEquals(Settings(), read.data.settings)
     assertEquals(emptyList<BackupNote>(), read.notes)
   }
+
+  @Test
+  fun anUnknownKeyInADayIsIgnored() {
+    val plain = readOk(version2(days = """[{"date": "2025-03-01", "flow": "light"}]"""))
+    val extra =
+        readOk(
+            version2(
+                days = """[{"date": "2025-03-01", "flow": "light", "somethingNew": {"a": [1]}}]"""
+            )
+        )
+
+    assertEquals(plain.data.history.logs, extra.data.history.logs)
+    assertEquals(emptyList<BackupNote>(), extra.notes)
+  }
+
+  private fun carriedDay(carried: String, flow: String = "\"light\""): DayLog =
+      readOk(version2(days = """[{"date": "2025-03-01", "flow": $flow, "carried": $carried}]"""))
+          .also { assertEquals(emptyList<BackupNote>(), it.notes) }
+          .data
+          .history
+          .logs
+          .getValue(day("2025-03-01"))
+
+  @Test
+  fun aDayIsCarriedOnlyWhenTheFileSaysTrue() {
+    assertEquals(true, carriedDay("true").carried)
+    assertEquals(
+        false,
+        readOk(version2(days = """[{"date": "2025-03-01", "flow": "light"}]"""))
+            .data
+            .history
+            .logs
+            .getValue(day("2025-03-01"))
+            .carried,
+    )
+    for (wrong in listOf("false", "\"true\"", "1", "null", "{}", "[true]")) {
+      assertEquals(false, carriedDay(wrong).carried, wrong)
+    }
+  }
+
+  @Test
+  fun carriedOnADayWithoutFlowIsNotCarried() {
+    assertEquals(false, carriedDay("true", flow = "\"none\"").carried)
+    val noFlow =
+        readOk(
+            version2(days = """[{"date": "2025-03-01", "symptoms": ["cramps"], "carried": true}]""")
+        )
+    assertEquals(false, noFlow.data.history.logs.getValue(day("2025-03-01")).carried)
+  }
 }

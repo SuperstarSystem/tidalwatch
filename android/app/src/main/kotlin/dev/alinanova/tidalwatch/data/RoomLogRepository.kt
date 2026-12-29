@@ -230,9 +230,10 @@ private suspend fun AppDatabase.readHistory(): History = withReadTransaction {
 private suspend fun AppDatabase.readDay(date: LocalDate): DayLog? =
     dayLogDao().find(date)?.toDayLog(daySymptomDao().of(date).map { it.symptom })
 
-private fun DayLogEntity.toDayLog(symptoms: List<String>) = DayLog(date, flow, symptoms, note)
+private fun DayLogEntity.toDayLog(symptoms: List<String>) =
+    DayLog(date, flow, symptoms, note, carried)
 
-private fun DayLog.toEntity() = DayLogEntity(date, flow, note)
+private fun DayLog.toEntity() = DayLogEntity(date, flow, note, carried)
 
 private fun DayLog.toSymptomEntities() = symptoms.mapIndexed { position, symptom ->
   DaySymptomEntity(date, position, symptom)

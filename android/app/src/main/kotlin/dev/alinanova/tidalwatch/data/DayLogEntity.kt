@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import dev.alinanova.tidalwatch.core.model.FlowLevel
@@ -11,4 +12,6 @@ internal data class DayLogEntity(
     @PrimaryKey val date: LocalDate,
     val flow: FlowLevel?,
     val note: String,
+    /** Since version 2. A flow the app copied and the user has not yet changed or kept. */
+    @ColumnInfo(defaultValue = "0") val carried: Boolean = false,
 )
