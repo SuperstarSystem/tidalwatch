@@ -309,9 +309,9 @@ New, small additions:
 
 - **App lock** (optional, off by default): the app's own PIN and/or fingerprint/face unlock (BiometricPrompt), as separate options that can be used alone or together. Changed 22 Dec 2026 from "PIN only" at the user's request.
 - **Hide in recent apps** (optional): the app shows blank in the app switcher and blocks screenshots.
-- **Home-screen widget:** later, not in version 1. A later idea, not decided (the user asked again,
-  29 Dec 2026): kept simple, with the current status (e.g. "Shark week day 3"), today's flow with a quick way to change
-  it, and the started/ended button.
+- **Home-screen widget** (decided 29 Dec 2026, at the user's request; it was first listed as later,
+  and the maintainer moved it to wanted the same day): the current status, today's flow with a quick
+  way to change it, and the started/ended button. The rules are in "Home-screen widget" below.
 - **Flow carries over** (decided 29 Dec 2026, at the user's request): during shark week, a new day
   starts with yesterday's flow, marked "same as yesterday" until it is changed or kept. The rule is in
   "Flow carries over" below.
@@ -406,8 +406,8 @@ again for Android.
   process, as the date flow emits with no screen) and runs again when the date changes (once started it is never stopped, so also at midnight with the
   app in the background while the process lives); and the reminder check, inside the write it already holds and
   before it reads the history. It changes the day through `updateDay`, keeps the day's symptoms and
-  note, and does nothing when there is nothing to carry. The widget, if built, calls the same use
-  case.
+  note, and does nothing when there is nothing to carry. The widget's day job calls the same use case, so
+  that it never shows a carried day that is not written.
 - **An end before a carried day.** Setting or changing a shark week's end removes, in the same
   transaction, the flow of the later days still marked carried (a day with nothing else on it is
   dropped), so that today does not keep a flow nobody logged. The removal stops at the start of the
@@ -428,6 +428,65 @@ again for Android.
   ignores the key in a day.
 - **Phone backup and "Delete everything":** nothing new. The flag is in the same table, and the date
   of the last copy goes with the settings.
+
+### Home-screen widget (29 Dec 2026)
+
+The user asked for it; the maintainer moved it from later to wanted the same day. Built with Jetpack
+Glance (`glance-appwidget` and `glance-material3`, 1.2.0), a new shipped library, so the dependency
+list and the checksums changed with it. The measurements are in `android/CONSTRAINTS.md`, "The
+home-screen widget".
+
+- **What it shows.** The status line, in the words of Home's status card (one source,
+  `StatusWords`; guesses stay worded as guesses). Today's flow as five levels in a row, the chosen one
+  outlined and underlined, so it is never marked by color alone. A carried level has "Same as
+  yesterday" under the row, and the same in its content description. One button, "Shark week
+  started" or "Shark week ended", by Home's rule. No symptoms, note, tips or facts.
+- **Sizes.** One widget, resizable, 4 by 2 cells to start with. Under 250 dp wide or 110 dp tall:
+  the status line only. From 250 by 110 dp: the flow row. From 250 by 170 dp: the button.
+- **A flow tap** writes at once, by the slider's rule (`toggleFlow`: the first tap on a carried level
+  keeps it, the next clears it). It runs in the queue of saves, after a cut-short delete is finished,
+  and only if the app is still unlocked and it is still the day the widget was drawn for. Otherwise
+  it writes nothing and only redraws. A wrong tap is undone with one more.
+- **The button** opens the app on Home with the start or the end sheet open. It writes nothing: a
+  start or an end changes predictions, and a stray tap on a home screen should not. Which sheet is
+  picked from the state when the app opens, not from the drawing. The intent has an action and an
+  extra of its own and is held behind the lock, as "open Log" is.
+- **No automatic backup from a tap.** A flow set on the widget does not start one. It happens when
+  the app next leaves the screen, as for any change.
+- **The app lock.** While the app lock is on (PIN, fingerprint or face), or the mark of logs
+  restored without the lock is set, or the lock's state cannot be read, the widget shows only the
+  app's name and "Open to see", and a tap opens the app. It shows the same when the logs or the
+  settings cannot be read, and never a failure sentence. Why: the widget sits on a home screen
+  that others see, outside the app's window, so "Hide in recent apps" does not cover it; the lock is
+  the user saying that others should not see. Planner's decision, 29 Dec 2026; the maintainer may
+  change it.
+- **Home screen only.** Not on the lock screen, for the same reason.
+- **Colors.** The theme chosen in Settings, "Match my wallpaper" through Glance's dynamic colors,
+  light or dark by the phone. Only color pairs that the contrast test already covers.
+- **Direction.** Laid out in the direction of the words, as the app is, not of the phone: on a
+  right-to-left phone with English words the row has "none" first at the left and the texts are
+  aligned left; with right-to-left words, the other way round.
+- **If Glance cannot draw it**, its own error layout is replaced by one that shows the app's name
+  only, so the widget never shows a failure sentence.
+- **Redrawn** after every finished save (logs and settings), a backup replacing the logs, "Delete
+  everything", the lock being set or removed, at the day change, and when the clock, the zone or the
+  phone's language changes. Each request raises a counter that the live content watches and reads
+  the stores again for, as Glance keeps a session alive for about 45 seconds after a drawing and
+  `updateAll` then does not run `provideGlance` again.
+- **The day change** is a WorkManager job aimed at the next midnight plus 30 seconds and aimed again
+  at each run, the reminder job's pattern. It first finishes a cut-short delete and carries the
+  flow, in the queue of saves, then redraws. It exists exactly while a widget is placed: made when
+  the first is placed and on each app opening if one is, canceled when the last is removed (the
+  broadcast that says so is checked against the list of widgets, as any app may send it). No exact
+  alarm, no new permission, no network. Why a job: it was measured against alarms, the provider's
+  own timer and the date broadcast, and only the job was right within seconds of the screen turning
+  on after a night in deep idle (`android/CONSTRAINTS.md`). A stale "day 3" is a wrong statement.
+- **Without the app.** During the phone's own backup the process has no `TidalWatchApp`: the
+  widget's receivers and callbacks do nothing, and the job asks to be run again later.
+- **The picker's preview** is a fixed layout with made-up content: the "no start yet" status. It
+  shows no real data, as the picker is shown before any choice.
+- **Words** are in `strings.xml` with translator's notes. The wording guard covers them and the
+  widget's pictures.
 
 ### App lock (built)
 

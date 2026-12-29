@@ -22,8 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.localNumber
-import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.common.pluralWords
 import dev.alinanova.tidalwatch.ui.common.pulseAlpha
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
@@ -42,7 +40,7 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       if (state.status is HomeStatus.Active) TrackingBadge()
-      val (status, sub) = words(state.status)
+      val (status, sub) = statusWords().of(state.status)
       Text(
           status,
           style = MaterialTheme.typography.headlineSmall,
@@ -102,30 +100,6 @@ private fun headsUp(today: LocalDate): Message {
   val texts = reminderTexts()
   return texts.at(ReminderKind.HEADS_UP, headsUpIndex(today, texts.count(ReminderKind.HEADS_UP)))
 }
-
-/** The status line and the line under it. */
-@Composable
-private fun words(status: HomeStatus): Pair<String, String> =
-    when (status) {
-      is HomeStatus.Active ->
-          stringResource(R.string.status_active, localNumber(status.day)) to
-              stringResource(R.string.status_active_sub, niceDate(status.started))
-      is HomeStatus.Ahead ->
-          pluralWords(R.plurals.status_ahead, status.days, status.days) to
-              pluralWords(
-                  R.plurals.status_ahead_sub,
-                  status.high,
-                  localNumber(status.low),
-                  localNumber(status.high),
-              )
-      HomeStatus.MaybeToday -> fixed(R.string.status_today, R.string.status_today_sub)
-      HomeStatus.Late -> fixed(R.string.status_late, R.string.status_late_sub)
-      HomeStatus.LongAgo -> fixed(R.string.status_long_ago, R.string.status_long_ago_sub)
-      HomeStatus.NeedMore -> fixed(R.string.status_not_enough, R.string.status_need_more_sub)
-      HomeStatus.NoStart -> fixed(R.string.status_not_enough, R.string.status_no_start_sub)
-    }
-
-@Composable private fun fixed(status: Int, sub: Int) = stringResource(status) to stringResource(sub)
 
 @Composable
 private fun Sub(text: String) {

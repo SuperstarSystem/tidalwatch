@@ -1,5 +1,8 @@
 package dev.alinanova.tidalwatch.ui.theme
 
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsConfiguration
@@ -9,6 +12,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onRoot
+import androidx.core.view.children
 import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.ThresholdValidator
@@ -67,6 +71,33 @@ internal fun ComposeTestRule.captureGuarded(name: String, node: SemanticsNodeInt
   check(texts.isNotEmpty()) { "$name: the wording guard read no text on this screen" }
   assertNoNeverShow(texts)
   picture.getOrThrow()
+}
+
+/**
+ * Takes the picture `$name` of this view, which is a widget drawn as a RemoteViews, and has the
+ * wording guard read every text and description in it, as for a screen. Read after the picture, as
+ * [captureGuarded] does.
+ */
+internal fun View.captureGuarded(name: String) {
+  val picture = runCatching { captureRoboImage(name, SCREENSHOT_OPTIONS) }
+  val texts = viewTexts().map { GuardedText("screenshot $name", it) }
+  // A view that was read as empty would pass the guard without being checked.
+  check(texts.isNotEmpty()) { "$name: the wording guard read no text on this view" }
+  assertNoNeverShow(texts)
+  picture.getOrThrow()
+}
+
+/** What a view and everything under it draws, says to a screen reader, or labels. */
+private fun View.viewTexts(): List<String> {
+  val own =
+      listOfNotNull(
+          (this as? TextView)?.text?.toString(),
+          contentDescription?.toString(),
+          stateDescription?.toString(),
+          accessibilityPaneTitle?.toString(),
+      )
+  val children = (this as? ViewGroup)?.children?.toList().orEmpty()
+  return (own + children.flatMap { it.viewTexts() }).filter { it.isNotEmpty() }.distinct()
 }
 
 /**

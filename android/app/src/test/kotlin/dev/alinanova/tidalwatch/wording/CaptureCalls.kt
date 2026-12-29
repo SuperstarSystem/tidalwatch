@@ -23,6 +23,9 @@ private val HELPER_IMPORTS =
     }
 
 private val CAPTURE = Regex("""\bcaptureRoboImage\b""")
+
+/** A picture of a Compose node, or any call with a receiver: `onRoot().captureRoboImage(...)`. */
+private val ON_A_NODE = Regex("""\.\s*captureRoboImage\b""")
 private val SPACED_DOT = Regex("""\s*\.\s*""")
 
 /** The source files of every module in [androidDir], tests too, that could take a picture. */
@@ -46,11 +49,16 @@ fun unguardedCaptures(androidDir: File): List<String> {
 
 private fun namesLibrary(code: String) = LIBRARY in code.replace("`", "").replace(SPACED_DOT, ".")
 
-/** The helper's file takes what it needs and no more, and takes one picture in one place. */
+/**
+ * The helper's file takes what it needs and no more, and takes each kind of picture in one place:
+ * one of a Compose node and one of a view (the widget).
+ */
 private fun isAsAgreed(code: String): Boolean {
   val (imports, rest) = code.lines().partition { it in HELPER_IMPORTS }
   val body = rest.joinToString("\n")
   return imports.size == HELPER_IMPORTS.size &&
       !namesLibrary(body) &&
-      CAPTURE.findAll(body).count() == 1
+      // The other one has no receiver: the helper for a view is an extension of `View`.
+      CAPTURE.findAll(body).count() == 2 &&
+      ON_A_NODE.findAll(body).count() == 1
 }

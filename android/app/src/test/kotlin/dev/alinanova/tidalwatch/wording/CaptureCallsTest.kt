@@ -20,6 +20,8 @@ class CaptureCallsTest {
       import $library.captureRoboImage
 
       fun captureGuarded(name: String) = onRoot().captureRoboImage(name)
+
+      fun View.captureGuarded(name: String) = captureRoboImage(name)
       """
           .trimIndent()
 
@@ -51,6 +53,26 @@ class CaptureCallsTest {
         )
 
     for (code in planted) assertEquals(code, listOf(SOMEWHERE), plant(SOMEWHERE, code))
+  }
+
+  @Test
+  fun `the helper without one of its two pictures is caught`() {
+    val without = helper.lines().filterNot { "View.captureGuarded" in it }.joinToString("\n")
+
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, without))
+  }
+
+  @Test
+  fun `two pictures of a Compose screen are not one of each kind`() {
+    val twice =
+        helper.replace(
+            "fun View.captureGuarded(name: String) = captureRoboImage(name)",
+            "fun other(name: String) = onRoot().captureRoboImage(name)",
+        )
+    val views = helper.replace("onRoot().captureRoboImage(name)", "captureRoboImage(name)")
+
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, twice))
+    assertEquals(listOf(CAPTURE_HELPER), plant(CAPTURE_HELPER, views))
   }
 
   @Test

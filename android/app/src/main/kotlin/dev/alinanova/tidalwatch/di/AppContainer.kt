@@ -48,6 +48,8 @@ import dev.alinanova.tidalwatch.ui.common.Failures
 import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.tellingUnread
+import dev.alinanova.tidalwatch.widget.WidgetRefresh
+import dev.alinanova.tidalwatch.widget.WidgetSources
 import dev.alinanova.tidalwatch.words.answerLanguage
 import java.io.File
 import java.time.LocalDate
@@ -57,9 +59,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -79,8 +85,8 @@ internal const val DELETION_MARKER_NAME = "delete-under-way"
  * when they are first used, so that the app can start without waiting for the disk.
  *
  * Only tests give [secretKeys], [tipsClient], [reminderSources], [modelsClient], [pinHasher],
- * [biometricGate], [clock], [lockFiles] and [logsInstead]: they have no Android Keystore, no
- * fingerprint and no network, and they set the time.
+ * [biometricGate], [clock], [lockFiles], [widgetSources] and [logsInstead]: they have no Android
+ * Keystore, no fingerprint and no network, and they set the time.
  */
 class AppContainer
 internal constructor(
@@ -94,6 +100,7 @@ internal constructor(
     clock: () -> Moment = phoneClock(context),
     lockFiles: CoroutineDispatcher = Dispatchers.IO,
     logsInstead: LogRepository? = null,
+    widgetSources: WidgetSources = WidgetSources(context),
 ) {
   internal val app: Context = context.applicationContext
 
@@ -202,15 +209,44 @@ internal constructor(
   /** The daily job, the check and what shows a notification. */
   val reminders = Reminders(app, logs, carryFlow, settings, writes, scope, reminderSources)
 
+  /** Says that the app lock changed, for the widget: it has no other way to know. */
+  private val lockChanges =
+      MutableSharedFlow<Unit>(
+          extraBufferCapacity = 1,
+          onBufferOverflow = BufferOverflow.DROP_OLDEST,
+      )
+
+  /**
+   * Every change that the widget shows: the logs and the settings (a block of the queue of saves is
+   * done), "Delete everything", a backup that was loaded, and the app lock. For `widget.follow`,
+   * which the application calls once. It opens no file and touches no lock: it only waits for these
+   * signals.
+   */
+  internal val widgetChanges: Flow<Unit> =
+      merge(
+          // Not the count it starts at.
+          writes.done.drop(1).map {},
+          replaced,
+          lockChanges,
+      )
+
+  /** The home-screen widget's day job and its drawing; see [WidgetRefresh.follow]. */
+  internal val widget =
+      WidgetRefresh(widgetSources, reminderSources.workManager, reminderSources.now, scope)
+
   /** Not a child of [scope]: it works on the main thread, which [close] may be holding. */
   private val lockScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+
+  /** The lock's files. One store, so that a read from outside the app lock waits for its writes. */
+  internal val lockStore = LockStore(app, lockFiles)
 
   /** The app lock. Screens are given only what it shows. */
   internal val appLock =
       AppLock(
-          LockParts(LockStore(app, lockFiles), pinHasher, biometricGate, clock),
+          LockParts(lockStore, pinHasher, biometricGate, clock),
           lockScope,
-          ::deleteEverything,
+          changed = { lockChanges.tryEmit(Unit) },
+          deleteEverything = ::deleteEverything,
       )
 
   /** True while Home says that the logs came back from a backup without the lock. */
@@ -249,6 +285,8 @@ internal constructor(
           show = { lockScope.launch { appLock.start(deleteFailed) } },
       ) {
         reminders.onOpened()
+        // A widget job that a cut-short change left is taken away, a missing one made.
+        scope.launch { widget.reconcile() }
         // Not behind the lock: it writes no screen, and the reminder check does the same.
         carryWatch.start()
         // Today's tips are shown, so they are asked for only once the app is open.

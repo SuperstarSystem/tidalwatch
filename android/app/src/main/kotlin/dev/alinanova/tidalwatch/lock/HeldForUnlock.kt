@@ -20,8 +20,8 @@ internal data class HeldFile(val answer: FileAnswer, val address: Uri, val start
 
 /**
  * What came from outside while the app could not take it: the answer of a file screen, and a tap on
- * a check-in. The screens of the open app take each once. A view model, so that a turned phone
- * keeps them; nothing of it is saved.
+ * a check-in or on the widget's button. The screens of the open app take each once. A view model,
+ * so that a turned phone keeps them; nothing of it is saved.
  */
 internal class HeldForUnlock : ViewModel() {
   private val files = MutableStateFlow<HeldFile?>(null)
@@ -31,6 +31,11 @@ internal class HeldForUnlock : ViewModel() {
 
   /** The day Log is to be opened on. */
   val logDay: StateFlow<LocalDate?> = days.asStateFlow()
+
+  private val startOrEnd = MutableStateFlow(false)
+
+  /** True while a tap on the widget's button waits to open Home's start or end sheet. */
+  val startOrEndAsked: StateFlow<Boolean> = startOrEnd.asStateFlow()
 
   private var startsOverActedOn = 0
 
@@ -47,9 +52,19 @@ internal class HeldForUnlock : ViewModel() {
     days.value = day
   }
 
+  /**
+   * The widget's button was tapped: Home is to open its start or end sheet, once the app is open.
+   */
+  fun openStartOrEnd() {
+    startOrEnd.value = true
+  }
+
   /** The held file, unless "start over" has come between: that drops it. */
   fun takeFile(startedOver: Int): HeldFile? =
       files.getAndUpdate { null }?.takeIf { it.startedOver == startedOver }
 
   fun takeLogDay(): LocalDate? = days.getAndUpdate { null }
+
+  /** True once for each [openStartOrEnd]. */
+  fun takeStartOrEnd(): Boolean = startOrEnd.getAndUpdate { false }
 }

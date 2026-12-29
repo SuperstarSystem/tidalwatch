@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_preview_card">#142A3F</color>
+    <color name="widget_preview_ink">#E6EEF3</color>
+    <color name="widget_preview_chip">#1B3B50</color>
+</resources>

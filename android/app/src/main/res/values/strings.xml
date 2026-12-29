@@ -638,4 +638,14 @@
     <string name="theme_agender">Agender</string>
     <!-- Settings, "Colour theme": the colours are taken from the phone's wallpaper. -->
     <string name="theme_wallpaper">Match my wallpaper</string>
+    <!-- Home-screen widget, shown instead of everything else while the app lock is on or nothing can be read, under the app's name: asks the user to open the app to see their information. Short, calm. -->
+    <string name="widget_open_to_see">Open to see</string>
+    <!-- Home-screen widget, in the list the phone's launcher shows when the user picks a widget to add: what it is for. One short sentence, calm. -->
+    <string name="widget_description">Shows where shark week stands, and logs today\'s flow in one tap.</string>
+    <!-- Home-screen widget, a short line under the row of flow words: today's flow was copied from yesterday and has not been looked at yet. Sentence case, no full stop. -->
+    <string name="widget_carried_line">Same as yesterday</string>
+    <!-- Home-screen widget, what a screen reader says for the flow word that is chosen today. %1$s is one of the flow words (flow_none to flow_heavy), as it stands. -->
+    <string name="widget_level_selected">%1$s, selected</string>
+    <!-- Home-screen widget, what a screen reader says for the chosen flow word when it was copied from yesterday and has not been looked at yet. %1$s is one of the flow words, as it stands. -->
+    <string name="widget_level_selected_carried">%1$s, selected, same as yesterday</string>
 </resources>

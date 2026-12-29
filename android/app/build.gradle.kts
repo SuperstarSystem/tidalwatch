@@ -425,6 +425,9 @@ dependencies {
   }
   implementation(libs.androidx.datastore)
   implementation(libs.androidx.datastore.core)
+  implementation(libs.androidx.glance)
+  implementation(libs.androidx.glance.appwidget)
+  implementation(libs.androidx.glance.material3)
   implementation(libs.androidx.lifecycle.common)
   implementation(libs.androidx.lifecycle.process)
   implementation(libs.androidx.lifecycle.runtime.compose)
@@ -462,6 +465,8 @@ dependencies {
   implementation(libs.listenablefuture)
   testImplementation(testFixtures(project(":core")))
   testImplementation(libs.junit4)
+  testImplementation(libs.androidx.glance.appwidget.testing)
+  testImplementation(libs.androidx.glance.testing)
   testImplementation(libs.androidx.lifecycle.runtime)
   testImplementation(libs.androidx.room3.testing)
   testImplementation(libs.androidx.test.monitor)
