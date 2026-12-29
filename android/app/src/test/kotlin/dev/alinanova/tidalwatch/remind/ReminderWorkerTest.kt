@@ -7,6 +7,8 @@ import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import dev.alinanova.tidalwatch.TidalWatchApp
 import dev.alinanova.tidalwatch.core.model.CheckinMode
+import dev.alinanova.tidalwatch.core.model.DayLog
+import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.di.AppContainer
@@ -198,6 +200,39 @@ class ReminderWorkerTest {
 
     assertEquals(History(), container.logs.history.first())
     assertEquals(emptyList<Part>(), alerts.toList())
+  }
+
+  /** A shark week under way, with a flow yesterday: the real today, which the date watch reads. */
+  private suspend fun flowedYesterday(): LocalDate {
+    val now = LocalDate.now()
+    container.logs.addStart(now.minusDays(2))
+    container.logs.updateDay(now.minusDays(1)) {
+      DayLog(now.minusDays(1), FlowLevel.MEDIUM, emptyList(), "")
+    }
+    return now
+  }
+
+  @Test
+  fun `coming to the front carries yesterday's flow into today`() = runBlocking {
+    val now = flowedYesterday()
+
+    container.followTheFront(flowOf(Unit))
+
+    until { container.logs.read().logs[now]?.carried == true }
+    assertEquals(now, settings().lastCarry)
+  }
+
+  @Test
+  fun `the date watch waits for a delete that was cut short`() = runBlocking {
+    flowedYesterday()
+    File(app.noBackupFilesDir, DELETION_MARKER_NAME).createNewFile()
+
+    container.followTheFront(flowOf(Unit))
+    until { container.opened.value }
+    delay(500.milliseconds)
+
+    assertEquals(History(), container.logs.read())
+    assertNull(settings().lastCarry)
   }
 
   @Test

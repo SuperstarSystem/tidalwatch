@@ -41,6 +41,7 @@ private val EVERY =
         tipsOnOpen = true,
         theme = ThemeName.KELP,
         tide = false,
+        lastCarry = LocalDate.parse("2026-12-28"),
     )
 
 /** Stands in for encryption: the file holds none of the JSON as it is. */

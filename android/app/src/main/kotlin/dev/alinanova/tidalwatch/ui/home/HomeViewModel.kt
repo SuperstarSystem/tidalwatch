@@ -12,10 +12,10 @@ import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.keepFlow
 import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
-import dev.alinanova.tidalwatch.ui.common.toggleSymptom
 import java.time.LocalDate
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
@@ -60,7 +60,7 @@ class HomeViewModel(
       HomeEvent.NotRestoredOkTapped -> notRestored.dismiss()
       is HomeEvent.CheckTapped -> open(startedKey(event.day))
       is HomeEvent.FlowTapped -> tapFlow(event)
-      is HomeEvent.SymptomTapped -> tapSymptom(event)
+      is HomeEvent.KeepFlow -> writes.write { logs.keepFlow(event.day) }
       is HomeEvent.InSheet -> if (event.sheet.key == sheetKey.value) inSheet(event)
       // The shell's to act on.
       is HomeEvent.LogTapped -> Unit
@@ -104,13 +104,6 @@ class HomeViewModel(
         // Saves run off the main thread, and saved state is the main thread's.
         viewModelScope.launch { if (sheetKey.value == null) open(startedKey(tap.day)) }
       }
-    }
-  }
-
-  private fun tapSymptom(tap: HomeEvent.SymptomTapped) {
-    writes.write {
-      logs.toggleSymptom(tap.day, tap.name)
-      logs.afterTap(tap.day, splashes)
     }
   }
 

@@ -42,8 +42,9 @@ private fun mayCheckIn(history: History, settings: Settings, today: LocalDate, h
     settings.checkin != CheckinMode.OFF &&
         hour in CHECKIN_HOURS &&
         settings.lastCheckin != today &&
-        // As in the web app, a day logged ahead hides that today is logged.
-        history.logs.keys.maxOrNull() != today
+        // As in the web app, a day logged ahead hides that today is logged. A flow the app only
+        // carried over is not a look, so it does not count.
+        history.logs.values.filter { it.countsAsLogged }.maxOfOrNull { it.date } != today
 
 /** Not the same as `activeStart`: an end keeps its shark week active up to that day. */
 private fun isActive(latest: SharkWeek?, today: LocalDate): Boolean {

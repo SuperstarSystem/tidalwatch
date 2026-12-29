@@ -2,7 +2,6 @@ package dev.alinanova.tidalwatch.ui.home
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
@@ -416,6 +415,18 @@ class HomeViewModelTest {
   }
 
   @Test
+  fun `a flow the app only carried over is not a log of today`() = runTest {
+    val logs = FakeLogRepository()
+    val model = model(logs)
+
+    logs.saveDay(log(0, FlowLevel.LIGHT).second.copy(carried = true))
+    assertFalse(model.now.loggedToday)
+
+    logs.saveDay(log(0, FlowLevel.LIGHT).second)
+    assertTrue(model.now.loggedToday)
+  }
+
+  @Test
   fun `Log today writes nothing here`() = runTest {
     val logs = FakeLogRepository()
     val model = model(logs)
@@ -458,29 +469,15 @@ class HomeViewModelTest {
   }
 
   @Test
-  fun `the symptoms are the most used, then today's others in order`() = runTest {
-    val often =
-        listOf("nausea", "cramps", "anxious", "headache", "bloating", "cravings").flatMap {
-          listOf(it, it)
-        }
-    val logs =
-        often.chunked(2).mapIndexed { i, (name, _) -> log(-20L - i, null, name) } +
-            often.chunked(2).mapIndexed { i, (name, _) -> log(-40L - i, null, name) } +
-            log(0, null, "sore knees", "nausea", "cold hands")
+  fun `today's symptoms are listed as they are logged, built-in and own`() = runTest {
+    val state = stateOf(History(logs = mapOf(log(0, null, "sore knees", "nausea", "cold hands"))))
 
-    val quick = stateOf(History(logs = logs.toMap())).quick
-
-    assertEquals(
-        listOf("nausea", "anxious", "bloating", "cramps", "cravings", "headache") +
-            listOf("sore knees", "cold hands"),
-        quick.symptoms,
-    )
-    assertEquals(setOf("sore knees", "nausea", "cold hands"), quick.selected)
+    assertEquals(listOf("sore knees", "nausea", "cold hands"), state.quick.selected)
   }
 
   @Test
-  fun `with nothing logged the first six built-in symptoms are offered`() = runTest {
-    assertEquals(DEFAULT_SYMPTOMS.take(6), stateOf(History()).quick.symptoms)
+  fun `with nothing logged for today no symptom is picked`() = runTest {
+    assertEquals(emptyList<String>(), stateOf(History()).quick.selected)
   }
 
   @Test
@@ -517,23 +514,8 @@ class HomeViewModelTest {
     today.value = day(1)
 
     model.onEvent(HomeEvent.FlowTapped(shown, FlowLevel.NONE))
-    model.onEvent(HomeEvent.SymptomTapped(shown, "cramps"))
 
-    assertEquals(mapOf(log(0, FlowLevel.NONE, "cramps")), logs.now().logs)
-  }
-
-  @Test
-  fun `symptom taps toggle and never ask`() = runTest {
-    val history = History(logs = mapOf(log(0, FlowLevel.LIGHT)))
-    val logs = FakeLogRepository(history)
-    val model = model(logs)
-
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "cramps"))
-    assertEquals(setOf("cramps"), model.now.quick.selected)
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "cramps"))
-
-    assertEquals(history, logs.now())
-    assertNull(model.now.sheet)
+    assertEquals(mapOf(log(0, FlowLevel.NONE)), logs.now().logs)
   }
 
   // Splash
@@ -541,23 +523,22 @@ class HomeViewModelTest {
   @Test
   fun `a tap that leaves the day logged splashes, at most once in five seconds`() = runTest {
     val model = model()
-    val tap = HomeEvent.SymptomTapped(TODAY, "cramps")
 
-    model.onEvent(tap)
+    model.onEvent(HomeEvent.FlowTapped(TODAY, FlowLevel.NONE))
     assertEquals(1, splashes.count.value)
     time += 4.seconds + 999.milliseconds
     model.onEvent(HomeEvent.FlowTapped(TODAY, FlowLevel.NONE))
     assertEquals(1, splashes.count.value)
     time += 1.milliseconds
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "nausea"))
+    model.onEvent(HomeEvent.FlowTapped(TODAY, FlowLevel.LIGHT))
     assertEquals(2, splashes.count.value)
   }
 
   @Test
   fun `a removal does not splash`() = runTest {
-    val model = model(FakeLogRepository(History(logs = mapOf(log(0, null, "cramps")))))
+    val model = model(FakeLogRepository(History(logs = mapOf(log(0, FlowLevel.LIGHT)))))
 
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "cramps"))
+    model.onEvent(HomeEvent.FlowTapped(TODAY, FlowLevel.LIGHT))
 
     assertEquals(0, splashes.count.value)
   }
@@ -620,14 +601,14 @@ class HomeViewModelTest {
   }
 
   @Test
-  fun `twenty quick taps on different chips all land`() = runTest {
+  fun `twenty quick taps on different days all land`() = runTest {
     val logs = FakeLogRepository()
     val model = model(SlowLogs(logs))
-    val names = (1..20).map { "symptom $it" }
+    val days = (0L..19L).map { TODAY.minusDays(it) }
 
-    for (name in names) model.onEvent(HomeEvent.SymptomTapped(TODAY, name))
+    for (shown in days) model.onEvent(HomeEvent.FlowTapped(shown, FlowLevel.LIGHT))
     advanceUntilIdle()
 
-    assertEquals(names, logs.now().logs.getValue(TODAY).symptoms)
+    assertEquals(days.toSet(), logs.now().logs.keys)
   }
 }

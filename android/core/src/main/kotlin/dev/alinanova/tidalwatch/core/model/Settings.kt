@@ -30,6 +30,11 @@ data class Settings(
     val theme: ThemeName = ThemeName.CLASSIC,
     /** Whether the tide background is shown. */
     val tide: Boolean = true,
+    /**
+     * The day flow was last carried into. Bound to this phone like the last automatic backup: it is
+     * kept in the settings file but never written to or read from a backup file.
+     */
+    val lastCarry: LocalDate? = null,
 ) {
   init {
     require(headsUpDays in HEADS_UP_DAYS) { "Heads-up days must be from 1 to 7" }

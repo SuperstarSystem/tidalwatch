@@ -6,12 +6,25 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import java.time.LocalDate
 
-/** A tap on a flow chip: the web app's `toggleFlow`. The selected one clears the flow. */
+/**
+ * A pick of [level] for the flow of [day]: the web app's `toggleFlow`. The chosen level picked
+ * again clears the flow, except on a day still marked carried, where the first pick keeps the flow
+ * and only clears the mark (the next one clears the flow). Any pick means the user has looked at
+ * the flow, so the day is not carried afterwards.
+ */
 suspend fun LogRepository.toggleFlow(day: LocalDate, level: FlowLevel) =
-    updateDay(day) {
-      val log = it ?: blankDay(day)
-      log.copy(flow = level.takeIf { tapped -> tapped != log.flow })
+    updateDay(day) { picked(it ?: blankDay(day), level) }
+
+/** [log] after the user picked [level]; see [toggleFlow]. */
+internal fun picked(log: DayLog, level: FlowLevel): DayLog =
+    when {
+      level != log.flow -> log.copy(flow = level, carried = false)
+      log.carried -> log.copy(carried = false)
+      else -> log.copy(flow = null, carried = false)
     }
+
+/** "Keep it": the flow of [day] stays as it is, and is no longer marked carried. */
+suspend fun LogRepository.keepFlow(day: LocalDate) = updateDay(day) { it?.copy(carried = false) }
 
 /** A tap on a symptom chip: the web app's `toggleSym`. */
 suspend fun LogRepository.toggleSymptom(day: LocalDate, name: String) =

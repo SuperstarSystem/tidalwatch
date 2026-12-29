@@ -10,7 +10,7 @@ sealed interface HomeEvent {
 
   data class EndTapped(val start: LocalDate) : HomeEvent
 
-  /** "Log today" and "More…". The shell acts on it, not Home's view model. */
+  /** "Add symptoms". The shell acts on it, not Home's view model. */
   data class LogTapped(val day: LocalDate) : HomeEvent
 
   data object AddEarlierTapped : HomeEvent
@@ -25,7 +25,8 @@ sealed interface HomeEvent {
 
   data class FlowTapped(val day: LocalDate, val level: FlowLevel) : HomeEvent
 
-  data class SymptomTapped(val day: LocalDate, val name: String) : HomeEvent
+  /** "Keep it" under a flow that was carried over from yesterday. */
+  data class KeepFlow(val day: LocalDate) : HomeEvent
 
   /**
    * Something done in [sheet]. It counts only while that sheet is open, so that a second quick tap

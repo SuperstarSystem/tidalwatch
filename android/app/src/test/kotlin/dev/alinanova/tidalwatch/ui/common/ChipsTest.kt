@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.IntSize
-import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import dev.alinanova.tidalwatch.ui.theme.fontSizeRule
@@ -37,19 +36,15 @@ class ChipsTest(private val large: Boolean) {
     var selected by mutableStateOf(false)
     compose.setContent {
       TidalTheme(ThemeName.CLASSIC) {
-        Column {
-          ChipRow { for (name in names) SymptomChip(name, selected, {}) }
-          FlowChips(FlowLevel.MEDIUM.takeIf { selected }, {})
-        }
+        Column { ChipRow { for (name in names) SymptomChip(name, selected, {}) } }
       }
     }
-    val labels = names + FlowLevel.MEDIUM.key
-    val before = labels.map(::size)
+    val before = names.map(::size)
 
     selected = true
     compose.waitForIdle()
 
-    assertEquals(before, labels.map(::size))
+    assertEquals(before, names.map(::size))
   }
 
   companion object {

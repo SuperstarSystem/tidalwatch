@@ -25,6 +25,7 @@ private val EVERY =
         tipsOnOpen = true,
         theme = ThemeName.KELP,
         tide = false,
+        lastCarry = LocalDate.parse("2026-03-02"),
     )
 
 /** What every [SettingsRepository] must do. */

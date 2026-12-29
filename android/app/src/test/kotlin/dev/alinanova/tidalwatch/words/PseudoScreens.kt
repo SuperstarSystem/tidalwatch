@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.words
 
 import android.app.Notification
 import android.app.NotificationManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import dev.alinanova.tidalwatch.core.tips.TipsSentence
 import dev.alinanova.tidalwatch.remind.AndroidNotifier
 import dev.alinanova.tidalwatch.remind.Part
 import dev.alinanova.tidalwatch.ui.common.DateSheetContent
+import dev.alinanova.tidalwatch.ui.common.FlowSlider
 import dev.alinanova.tidalwatch.ui.common.RangeSheetContent
 import dev.alinanova.tidalwatch.ui.common.StartedQuestion
 import dev.alinanova.tidalwatch.ui.common.StartedSheetContent
@@ -191,7 +193,9 @@ private fun PostedNotification() {
 internal val PICTURED =
     listOf(
         PseudoScreen("home", 1500, 4000) { Home() },
-        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}, {}) } },
+        PseudoScreen("log", 1700, 3400) {
+          Shell(Tab.LOG) { LogScreen(LogStates.everyGroup, {}, {}) }
+        },
         PseudoScreen("history", 1300, 3200) {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.typical), {}) }
         },
@@ -226,6 +230,14 @@ private val OTHER =
         screen("tips-failed") { Home(ASKED.copy(sentence = TipsSentence.NOT_REACHED)) },
         screen("tips-no-model") { Home(ASKED.copy(sentence = TipsSentence.NO_SUCH_MODEL)) },
         screen("tips-waiting") { Home(ASKED.copy(sentence = TipsSentence.WAITING_FOR_CONNECTION)) },
+        screen("flow-slider") {
+          Shell(Tab.LOG) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+              FlowSlider(FlowLevel.MEDIUM, carried = true, {}, {})
+              FlowSlider(null, carried = false, {}, {})
+            }
+          }
+        },
         screen("log-busy") { Shell(Tab.LOG) { LogScreen(LogStates.busy, {}, {}) } },
         screen("history-empty") {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.none), {}) }

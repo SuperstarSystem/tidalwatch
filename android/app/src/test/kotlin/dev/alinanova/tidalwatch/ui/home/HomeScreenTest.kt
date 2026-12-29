@@ -5,9 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +15,7 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.theme.TidalTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -119,56 +117,128 @@ class HomeScreenTest {
   }
 
   @Test
-  fun `Ended is disabled with no active shark week`() {
+  fun `with no active shark week the one main button is Started`() {
     show(HomeHistories.none)
 
-    node("Shark week ended").assertIsNotEnabled()
-    node("Log today").assertIsEnabled()
+    node("Shark week started").assertIsEnabled()
+    node("Shark week ended").assertDoesNotExist()
+    node("Tracking shark week").assertDoesNotExist()
     node("How's today?").assertExists()
+    tap("Shark week started")
+
+    assertEquals(listOf<HomeEvent>(HomeEvent.StartTapped), events)
   }
 
   @Test
-  fun `an active day has its own words, and Ended names the start`() {
+  fun `an active day has its own words, the badge, and Ended names the start`() {
     show(HomeHistories.active)
 
     node("Shark week day 3").assertExists()
     node("Started Mon, Mar 18.").assertExists()
     node("How's the water today? 🌊").assertExists()
-    node("Log today (edit)").assertExists()
+    node("Tracking shark week").assertExists()
+    node("Shark week started").assertDoesNotExist()
     tap("Shark week ended")
 
     assertEquals(listOf<HomeEvent>(HomeEvent.EndTapped(HOME_TODAY.minusDays(2))), events)
   }
 
   @Test
-  fun `chips say whether they are selected`() {
+  fun `the badge is on the status card for a screen reader, in words`() {
     show(HomeHistories.active)
 
-    node("medium").assertIsSelected()
-    node("light").assertIsNotSelected()
-    node("none").assertIsNotSelected()
-    node("cramps").assertIsSelected()
-    node("headache").assertIsNotSelected()
+    val card =
+        compose
+            .onNode(hasText("Shark week day 3"))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .map { it.text }
+
+    assertEquals(listOf("Tracking shark week", "Shark week day 3"), card.take(2))
+    // The pulse is not announced: the badge is no live region.
+    val config = compose.onNode(hasText("Shark week day 3")).fetchSemanticsNode().config
+    assertFalse(SemanticsProperties.LiveRegion in config)
   }
 
   @Test
-  fun `every tap carries the day on the screen`() {
+  fun `the badge shows in no other status, and Started is the main button in each`() {
+    val none = homeStateOf(HomeHistories.none)
+    var state by mutableStateOf(none)
+    compose.setContent { TidalTheme(ThemeName.CLASSIC) { HomeScreen(state, {}) } }
+    val others =
+        listOf(
+            HomeStatus.Ahead(6, 4, 8),
+            HomeStatus.MaybeToday,
+            HomeStatus.Late,
+            HomeStatus.LongAgo,
+            HomeStatus.NeedMore,
+            HomeStatus.NoStart,
+        )
+
+    for (status in others) {
+      state = none.copy(status = status)
+      compose.waitForIdle()
+
+      node("Tracking shark week").assertDoesNotExist()
+      node("Shark week ended").assertDoesNotExist()
+      node("Shark week started").assertExists()
+    }
+  }
+
+  @Test
+  fun `Add an earlier one stays beside the main button, and sends its tap`() {
     show(HomeHistories.active)
 
-    listOf("Shark week started", "Log today (edit)", "Add an earlier one").forEach(::tap)
-    listOf("heavy", "headache", "More…").forEach(::tap)
+    node("Shark week ended").assertExists()
+    tap("Add an earlier one")
 
-    assertEquals(
-        listOf(
-            HomeEvent.StartTapped,
-            HomeEvent.LogTapped(HOME_TODAY),
-            HomeEvent.AddEarlierTapped,
-            HomeEvent.FlowTapped(HOME_TODAY, FlowLevel.HEAVY),
-            HomeEvent.SymptomTapped(HOME_TODAY, "headache"),
-            HomeEvent.LogTapped(HOME_TODAY),
-        ),
-        events,
-    )
+    assertEquals(listOf<HomeEvent>(HomeEvent.AddEarlierTapped), events)
+  }
+
+  @Test
+  fun `Home has no symptom chips and no Log today`() {
+    show(HomeHistories.active)
+
+    node("headache").assertDoesNotExist()
+    node("More…").assertDoesNotExist()
+    node("Log today").assertDoesNotExist()
+    node("Log today (edit)").assertDoesNotExist()
+  }
+
+  @Test
+  fun `Feeling today lists today's symptoms by their words, and the user's own as they are`() {
+    val own = "sore knees after a long walk"
+    val state = homeStateOf(HomeHistories.active)
+    show(state.copy(quick = state.quick.copy(selected = listOf("cramps", own, "tiredness"))))
+
+    node("Feeling today: cramps, $own, tiredness").assertExists()
+    node("Nothing picked for today yet.").assertDoesNotExist()
+  }
+
+  @Test
+  fun `with no symptom picked Home says so calmly`() {
+    show(HomeHistories.none)
+
+    node("Nothing picked for today yet.").assertExists()
+    compose.onNode(hasText("Feeling today", substring = true)).assertDoesNotExist()
+  }
+
+  @Test
+  fun `Add symptoms opens Log for the day on the screen`() {
+    show(HomeHistories.active)
+
+    tap("Add symptoms")
+
+    assertEquals(listOf<HomeEvent>(HomeEvent.LogTapped(HOME_TODAY)), events)
+  }
+
+  @Test
+  fun `the flow control taps send the day on the screen`() {
+    show(HomeHistories.active)
+
+    tap("heavy")
+
+    assertEquals(listOf<HomeEvent>(HomeEvent.FlowTapped(HOME_TODAY, FlowLevel.HEAVY)), events)
   }
 
   @Test

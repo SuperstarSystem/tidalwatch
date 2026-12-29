@@ -13,6 +13,7 @@ import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.addSymptom
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.keepFlow
 import dev.alinanova.tidalwatch.ui.common.ownName
 import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
@@ -112,6 +113,7 @@ class LogViewModel(
     when (event) {
       is LogEvent.DayPicked -> show(event.date)
       is LogEvent.FlowTapped -> tapFlow(event)
+      is LogEvent.KeepFlow -> writes.write { logs.keepFlow(event.day) }
       is LogEvent.SymptomTapped -> tapSymptom(event)
       is LogEvent.SymptomAdded -> add(event)
       is LogEvent.NoteTyped -> note.type(Note(event.day, event.text))

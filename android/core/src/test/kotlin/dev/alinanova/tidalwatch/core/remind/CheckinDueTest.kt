@@ -1,6 +1,8 @@
 package dev.alinanova.tidalwatch.core.remind
 
 import dev.alinanova.tidalwatch.core.model.CheckinMode
+import dev.alinanova.tidalwatch.core.model.DayLog
+import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.SharkWeek
@@ -20,13 +22,31 @@ class CheckinDueTest {
 
   @Test
   fun noneWhenTodayIsTheLatestLoggedDay() {
-    assertNull(due(History(active, logsOf(today to emptyList()))))
+    assertNull(due(History(active, logsOf(today to listOf("cramps")))))
+  }
+
+  private fun logged(flow: FlowLevel?, carried: Boolean, symptoms: List<String> = emptyList()) =
+      History(active, mapOf(today to DayLog(today, flow, symptoms, "", carried)))
+
+  @Test
+  fun aCarriedFlowAloneDoesNotStopTheCheckin() {
+    assertEquals(Checkin.SHARK, due(logged(FlowLevel.MEDIUM, carried = true)))
+  }
+
+  @Test
+  fun aCarriedDayWithASymptomStopsTheCheckin() {
+    assertNull(due(logged(FlowLevel.MEDIUM, carried = true, symptoms = listOf("cramps"))))
+  }
+
+  @Test
+  fun aFlowThatIsNotCarriedStopsTheCheckin() {
+    assertNull(due(logged(FlowLevel.MEDIUM, carried = false)))
   }
 
   /** As in the web app, which looks at the latest logged day only. */
   @Test
   fun aLaterLoggedDayHidesThatTodayIsLogged() {
-    val logs = logsOf(today to emptyList(), day("2025-06-16") to emptyList())
+    val logs = logsOf(today to listOf("cramps"), day("2025-06-16") to listOf("cramps"))
 
     assertEquals(Checkin.SHARK, due(History(active, logs)))
   }

@@ -135,6 +135,24 @@ class WriteBackupTest {
   }
 
   @Test
+  fun carriedIsWrittenOnlyForACarriedDay() {
+    val plain = DayLog(day("2025-04-02"), FlowLevel.LIGHT, emptyList(), "")
+    val carried = plain.copy(date = day("2025-04-03"), carried = true)
+    val history = History(logs = listOf(plain, carried).associateBy { it.date })
+
+    val text = writeBackup(BackupData(history, Settings()), savedOn)
+
+    val days = Json.parseToJsonElement(text).jsonObject.getValue("days").jsonArray
+    assertEquals(listOf("date", "flow", "symptoms", "note"), days[0].jsonObject.keys.toList())
+    assertEquals(
+        listOf("date", "flow", "symptoms", "note", "carried"),
+        days[1].jsonObject.keys.toList(),
+    )
+    assertEquals("true", days[1].jsonObject.getValue("carried").toString())
+    assertEquals(history, readOk(text).data.history)
+  }
+
+  @Test
   fun theFileIsNamedAsTheWebAppNamesIt() {
     assertEquals("tidal-watch-backup-2025-05-01.json", backupFileName(savedOn))
   }
@@ -154,7 +172,8 @@ class WriteBackupTest {
         words().distinct().ifEmpty {
           if (flow == null && note == "") listOf("nausea") else emptyList()
         }
-    return DayLog(date, flow, symptoms, note)
+    val carried = flow != null && flow != FlowLevel.NONE && nextBoolean()
+    return DayLog(date, flow, symptoms, note, carried)
   }
 
   private fun Random.backup(): BackupData {

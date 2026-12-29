@@ -2,14 +2,21 @@ package dev.alinanova.tidalwatch.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -18,6 +25,7 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.common.niceDate
 import dev.alinanova.tidalwatch.ui.common.pluralWords
+import dev.alinanova.tidalwatch.ui.common.pulseAlpha
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.Message
 import dev.alinanova.tidalwatch.words.ReminderKind
@@ -33,6 +41,7 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+      if (state.status is HomeStatus.Active) TrackingBadge()
       val (status, sub) = words(state.status)
       Text(
           status,
@@ -55,6 +64,37 @@ internal fun StatusCard(state: HomeState, modifier: Modifier = Modifier) {
     }
   }
 }
+
+/**
+ * "Tracking shark week", a pill with a dot that pulses slowly. The words are the badge: the dot is
+ * decoration, and does not pulse when the phone's animations are removed.
+ */
+@Composable
+private fun TrackingBadge() {
+  val pulse = pulseAlpha()
+  val color = MaterialTheme.colorScheme.onPrimaryContainer
+  Row(
+      Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+          .padding(horizontal = 12.dp, vertical = 4.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(
+        Modifier.size(8.dp)
+            .graphicsLayer { alpha = pulse.value }
+            .background(color, CircleShape)
+            .testTag(PULSE_DOT_TAG)
+    )
+    Text(
+        stringResource(R.string.badge_tracking),
+        color = color,
+        style = MaterialTheme.typography.labelLarge,
+    )
+  }
+}
+
+/** The pulsing dot of the tracking badge, for tests. */
+internal const val PULSE_DOT_TAG = "tracking-dot"
 
 /** The heads-up of [today], in the app's language. */
 @Composable

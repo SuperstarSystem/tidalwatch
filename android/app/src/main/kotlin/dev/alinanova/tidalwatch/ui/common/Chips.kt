@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -18,10 +16,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import dev.alinanova.tidalwatch.core.model.FlowLevel
-import dev.alinanova.tidalwatch.ui.theme.FlowShade
-import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
-import dev.alinanova.tidalwatch.words.flowLabel
 
 /** The web app's chips are pills at least this tall. */
 private val CHIP_HEIGHT = 48.dp
@@ -38,20 +32,6 @@ fun ChipRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() 
   )
 }
 
-/**
- * A chip for each flow level. The selected one has a tick and is filled with its shade; "none" has
- * no shade, and is marked as a symptom is.
- */
-@Composable
-fun FlowChips(selected: FlowLevel?, onTap: (FlowLevel) -> Unit, modifier: Modifier = Modifier) {
-  val shades = LocalFlowColors.current
-  ChipRow(modifier) {
-    for (level in FlowLevel.entries) {
-      SelectChip(flowLabel(level), level == selected, { onTap(level) }, shade = shades[level])
-    }
-  }
-}
-
 /** A symptom that is or is not logged for the day. */
 @Composable
 fun SymptomChip(
@@ -63,33 +43,16 @@ fun SymptomChip(
   SelectChip(name, selected, onClick, modifier)
 }
 
-/** A chip that is not selected or not, such as "More…". */
-@Composable
-fun PlainChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  AssistChip(
-      onClick = onClick,
-      label = { ChipLabel(label) },
-      modifier = modifier.heightIn(min = CHIP_HEIGHT),
-      shape = CHIP_SHAPE,
-      colors =
-          AssistChipDefaults.assistChipColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              labelColor = MaterialTheme.colorScheme.onSurface,
-          ),
-  )
-}
-
 @Composable
 private fun SelectChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shade: FlowShade? = null,
 ) {
   val colors = MaterialTheme.colorScheme
-  val fill = shade?.container ?: colors.secondaryContainer
-  val on = shade?.content ?: colors.onSecondaryContainer
+  val fill = colors.secondaryContainer
+  val on = colors.onSecondaryContainer
   FilterChip(
       selected = selected,
       onClick = onClick,
@@ -108,17 +71,13 @@ private fun SelectChip(
               selectedLabelColor = on,
               selectedLeadingIconColor = on,
           ),
-      // A shaded chip stands out by its fill and has no border; any other selected one needs the
-      // outline.
       border =
-          if (selected && shade != null) null
-          else
-              FilterChipDefaults.filterChipBorder(
-                  enabled = true,
-                  selected = selected,
-                  selectedBorderColor = colors.primary,
-                  selectedBorderWidth = 2.dp,
-              ),
+          FilterChipDefaults.filterChipBorder(
+              enabled = true,
+              selected = selected,
+              selectedBorderColor = colors.primary,
+              selectedBorderWidth = 2.dp,
+          ),
   )
 }
 

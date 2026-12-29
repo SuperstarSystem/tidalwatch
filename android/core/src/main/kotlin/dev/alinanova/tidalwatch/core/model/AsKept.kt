@@ -6,10 +6,11 @@ package dev.alinanova.tidalwatch.core.model
 /**
  * This log as it is kept: symptoms in the order given, each one once, the first of a repeat kept,
  * and the note no longer than the longest ([cutNote]). Null when nothing is logged, as such a day
- * is not kept.
+ * is not kept. A flow can only be carried when there is one ([DayLog.hasFlow]).
  */
 fun DayLog.asKept(): DayLog? =
-    copy(symptoms = symptoms.distinct(), note = cutNote(note)).takeUnless { it.isEmpty }
+    copy(symptoms = symptoms.distinct(), note = cutNote(note), carried = carried && hasFlow)
+        .takeUnless { it.isEmpty }
 
 /** This history with every day log as it is kept ([DayLog.asKept]). The rest stays as it is. */
 fun History.asKept(): History =

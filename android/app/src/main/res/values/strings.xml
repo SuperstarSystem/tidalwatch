@@ -93,14 +93,18 @@
     <string name="start_card">You logged %1$s recently. Did shark week start?</string>
     <!-- Button on that card: opens the question whether shark week started. Short. -->
     <string name="button_check">Check</string>
-    <!-- Button on Home. Two buttons share a row and wrap when long, so keep it short. -->
+    <!-- Button on Home, shown while no shark week is being tracked: opens the question of when it started. The one main button, so keep it short. -->
     <string name="button_started">Shark week started</string>
-    <!-- Button on Home, beside "Shark week started". Short. -->
+    <!-- Button on Home, shown instead of "Shark week started" while a shark week is being tracked: opens the question of when it ended. The one main button, so keep it short. -->
     <string name="button_ended">Shark week ended</string>
-    <!-- Button on Home: opens today on the Log screen. Short. -->
-    <string name="button_log_today">Log today</string>
-    <!-- The same button when today already has something logged. Short. -->
-    <string name="button_log_today_edit">Log today (edit)</string>
+    <!-- Button on Home, under the line that lists today's symptoms (home_feeling): opens today on the Log screen, where symptoms are picked. Short. -->
+    <string name="button_add_symptoms">Add symptoms</string>
+    <!-- Badge on Home's status card while a shark week is being tracked. A short phrase, no full stop. It says the app is following along; keep it calm. A small dot beside it pulses slowly. -->
+    <string name="badge_tracking">Tracking shark week</string>
+    <!-- Home, on the quick card: the symptoms picked for today. %1$s is their words as a list, already joined as the language does it ("a, b, c"); each is a symptom word or the user's own word, as it stands. -->
+    <string name="home_feeling">Feeling today: %1$s</string>
+    <!-- Home, on the quick card, in place of home_feeling when no symptom is picked for today. Calm: nothing is missing. -->
+    <string name="home_feeling_none">Nothing picked for today yet.</string>
     <!-- Button on Home and History: adds a past shark week. Short. -->
     <string name="button_add_earlier">Add an earlier one</string>
     <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept elsewhere on the phone and the app has started with none. Shown until "OK". "Load a backup" (button_load_backup) and "Settings" (tab_settings) must match those. -->
@@ -109,18 +113,43 @@
     <string name="quick_title">How\'s today?</string>
     <!-- The same heading during shark week. The wave may move. -->
     <string name="quick_title_active">How\'s the water today? 🌊</string>
-    <!-- The last chip on the quick log card: opens the Log screen. Very short, a chip. Keeps the one ellipsis character. -->
-    <string name="chip_more">More…</string>
     <!-- Bottom of Home. %1$s is the fact of the day, a whole sentence from shark_facts. The shark may move. -->
     <string name="shark_fact">🦈 Shark fact: %1$s</string>
     <!-- Log screen: label of the field that chooses the day. -->
     <string name="log_day">Day</string>
     <!-- The date picker, at the top of the dialog above the long date: tells what the calendar is for. Sentence case, short, no full stop. Its buttons are button_cancel and button_ok. -->
     <string name="date_picker_title">Select date</string>
-    <!-- Log screen: heading over the chips flow_none to flow_heavy. -->
+    <!-- Log screen: heading over the flow slider, and what a screen reader calls the slider on Home and Log. -->
     <string name="log_flow">Flow</string>
+    <!-- Home and Log, under the flow slider, when the app copied yesterday's flow into today and the user has not looked at it yet. Two short sentences, calm, no blame. Followed by the button flow_keep. -->
+    <string name="flow_carried">Same as yesterday. Change it if today is different, or keep it.</string>
+    <!-- Home and Log, button under flow_carried: the copied flow stays as it is. Short. Not the same place as button_keep, which keeps data. -->
+    <string name="flow_keep">Keep it</string>
+    <!-- Read aloud by a screen reader as the state of the flow slider when no flow is logged for the day: not "none", which is a flow word of its own. Short. -->
+    <string name="flow_nothing_chosen">Nothing chosen</string>
+    <!-- Action of the flow slider for a screen reader: moves to the next lighter flow word, such as from medium to light. One word. -->
+    <string name="flow_lighter">Lighter</string>
+    <!-- Action of the flow slider for a screen reader: moves to the next heavier flow word, such as from light to medium. One word. -->
+    <string name="flow_heavier">Heavier</string>
     <!-- Log screen: heading over the symptom chips. -->
     <string name="log_feels">How it feels</string>
+    <!-- Log screen: name of a folding group of symptoms in the body, such as cramps and headache. A button that opens and closes the group. Short. -->
+    <string name="log_group_body">Body</string>
+    <!-- Log screen: name of a folding group of symptoms of feelings and thoughts, such as low mood and anxious. Short. -->
+    <string name="log_group_mood">Mood and mind</string>
+    <!-- Log screen: name of a folding group of symptoms of energy and sleep, such as tiredness and trouble sleeping. Short. -->
+    <string name="log_group_energy">Energy and sleep</string>
+    <!-- Log screen: name of the folding group that holds the words the user added, and the field to add one. Short. -->
+    <string name="log_group_own">Your own</string>
+    <!-- Log screen, on the button of a group, after its name: how many symptoms are picked in it. %1$d is that number, at least 1. Read aloud with the name, as "Body, 2 picked". Short. -->
+    <plurals name="log_group_picked">
+        <item quantity="one">%1$d picked</item>
+        <item quantity="other">%1$d picked</item>
+    </plurals>
+    <!-- Read aloud by a screen reader as the state of a group's button when the symptoms of the group are shown. One word. -->
+    <string name="log_group_expanded">Expanded</string>
+    <!-- Read aloud by a screen reader as the state of a group's button when the symptoms of the group are hidden. One word. -->
+    <string name="log_group_collapsed">Collapsed</string>
     <!-- Log screen: label of the field for a word of one's own. -->
     <string name="log_add_own">Add your own</string>
     <!-- Example text inside that field while it is empty. A short, everyday example. -->

@@ -56,7 +56,9 @@ class CheckinGoldenTest {
     val ends = case.getValue("ends").ends()
     val logs =
         case.getValue("loggedDays").dates().associateWith {
-          DayLog(it, flow = null, symptoms = emptyList(), note = "")
+          // The web app counts any logged day. A symptom makes it count here, as a day with a
+          // flow and no mark would.
+          DayLog(it, flow = null, symptoms = listOf("cramps"), note = "")
         }
     val history = History(case.getValue("starts").dates().map { SharkWeek(it, ends[it]) }, logs)
     val settings =

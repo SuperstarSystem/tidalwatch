@@ -1,6 +1,5 @@
 package dev.alinanova.tidalwatch.ui.history
 
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,13 +42,13 @@ import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.model.FlowLevel
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
+import dev.alinanova.tidalwatch.ui.common.listedWords
 import dev.alinanova.tidalwatch.ui.common.localNumber
 import dev.alinanova.tidalwatch.ui.theme.LocalFlowColors
 import dev.alinanova.tidalwatch.ui.theme.SharkWeekColors
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.ui.theme.sharkWeekColors
 import dev.alinanova.tidalwatch.words.flowLabel
-import dev.alinanova.tidalwatch.words.wordsLocale
 
 private const val WEEK_DAYS = 7
 private const val DOT_ALPHA = 0.8f
@@ -253,9 +251,7 @@ private fun readAloud(day: MonthDay): String {
           if (day.today) stringResource(R.string.history_day_today) else null,
       )
   // Listed as the language of the words does: with commas in English. The date is in the phone's.
-  val words = LocalContext.current.wordsLocale()
-  return ListFormatter.getInstance(words, ListFormatter.Type.UNITS, ListFormatter.Width.SHORT)
-      .format(marks)
+  return listedWords(marks)
 }
 
 @Composable

@@ -139,7 +139,7 @@ class RoomLogRepositoryTest {
 
   @Test
   fun `a flow key that is not known fails without showing it`() = test { db, repo ->
-    db.execute("INSERT INTO day_log VALUES ('2026-03-01', 'a secret', '')")
+    db.execute("INSERT INTO day_log (date, flow, note) VALUES ('2026-03-01', 'a secret', '')")
 
     val failure =
         assertThrows(IllegalStateException::class.java) { runBlocking { repo.history.first() } }

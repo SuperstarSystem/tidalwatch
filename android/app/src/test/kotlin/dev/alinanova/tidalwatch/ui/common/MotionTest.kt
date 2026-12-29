@@ -38,7 +38,7 @@ private class Scale : MotionDurationScale {
     get() = factor
 }
 
-/** What moves: the tide and the fin. */
+/** What moves: the tide, the fin and the tracking badge's pulse. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MotionTest {
@@ -152,6 +152,38 @@ class MotionTest {
       compose.waitForIdle()
       assertEquals(factor == 0f, removed)
     }
+  }
+
+  /**
+   * The pulse's alpha, as a composition that reads it sees it after each of [millis] on the clock.
+   */
+  private fun pulses(vararg millis: Long): List<Float> {
+    var seen = 0f
+    // The tests' clock runs an endless animation only when it is not running by itself.
+    compose.mainClock.autoAdvance = false
+    compose.setContent { seen = pulseAlpha().value }
+    // The first frame starts the animation.
+    compose.mainClock.advanceTimeByFrame()
+    return millis.map {
+      compose.mainClock.advanceTimeBy(it)
+      seen
+    }
+  }
+
+  @Test
+  fun `the pulse breathes slowly between full and dim, and does not fade out`() {
+    val (start, dim, back) = pulses(0, PULSE_MILLIS.toLong(), PULSE_MILLIS.toLong())
+
+    assertEquals(1f, start, 0.01f)
+    assertEquals(PULSE_LOW, dim, 0.01f)
+    assertEquals(1f, back, 0.01f)
+  }
+
+  @Test
+  fun `with animations removed the pulse stays still`() {
+    scale.factor = 0f
+
+    assertEquals(listOf(1f, 1f, 1f), pulses(0, PULSE_MILLIS.toLong(), 700))
   }
 
   @Test

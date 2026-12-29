@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.remind
 
 import android.app.Notification
 import android.app.NotificationManager
+import dev.alinanova.tidalwatch.carry.CarryFlow
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
@@ -34,9 +35,10 @@ class ReminderLanguageTest {
     shadowOf(manager).setNotificationsEnabled(true)
     val notifier = AndroidNotifier(app).apply { createChannels() }
     val settings = FakeSettingsRepository(Settings(checkin = CheckinMode.MORE))
+    val logs = FakeLogRepository(History())
     val check =
         ReminderCheck(
-            ReminderData(FakeLogRepository(History()), settings),
+            ReminderData(logs, settings, CarryFlow(logs, settings)),
             notifier,
             ReminderTexts(app),
             Writes(CoroutineScope(StandardTestDispatcher(testScheduler))),

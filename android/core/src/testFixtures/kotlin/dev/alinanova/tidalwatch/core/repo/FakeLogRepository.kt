@@ -36,17 +36,32 @@ class FakeLogRepository(initial: History = History()) : LogRepository {
     if (weeks.any { it.start == date }) weeks else weeks + SharkWeek(date, null)
   }
 
-  override suspend fun setEnd(start: LocalDate, end: LocalDate?) = edit { weeks ->
-    weeks.map { if (it.start == start) SharkWeek(start, end) else it }
+  override suspend fun setEnd(start: LocalDate, end: LocalDate?) {
+    val known = state.value.sharkWeeks.any { it.start == start }
+    edit(
+        sharkWeeks = { weeks ->
+          weeks.map { if (it.start == start) SharkWeek(start, end) else it }
+        },
+        logs = { logs ->
+          if (known && end != null) droppingCarried(logs, setOf(start), end) else logs
+        },
+    )
   }
 
   override suspend fun changeSharkWeek(
       oldStart: LocalDate?,
       newStart: LocalDate,
       end: LocalDate?,
-  ) = edit { weeks ->
-    weeks.filterNot { it.start == oldStart || it.start == newStart } + SharkWeek(newStart, end)
-  }
+  ) =
+      edit(
+          sharkWeeks = { weeks ->
+            weeks.filterNot { it.start == oldStart || it.start == newStart } +
+                SharkWeek(newStart, end)
+          },
+          logs = { logs ->
+            if (end != null) droppingCarried(logs, setOfNotNull(oldStart, newStart), end) else logs
+          },
+      )
 
   override suspend fun removeSharkWeek(start: LocalDate) = edit { weeks ->
     weeks.filterNot { it.start == start }
@@ -59,6 +74,22 @@ class FakeLogRepository(initial: History = History()) : LogRepository {
   }
 
   override suspend fun deleteEverything() = replaceAll(History())
+
+  /**
+   * [logs] without the carried flow that the end [end] of the shark week that has one of [starts]
+   * leaves.
+   */
+  private fun droppingCarried(
+      logs: Map<LocalDate, DayLog>,
+      starts: Set<LocalDate>,
+      end: LocalDate,
+  ): Map<LocalDate, DayLog> {
+    val others = state.value.sharkWeeks.filter { it.start !in starts }
+    return carriedAfterEnd(logs.values, others, end).fold(logs) { kept, day ->
+      val next = day.withoutCarriedFlow().asKept()
+      if (next == null) kept - day.date else kept + (day.date to next)
+    }
+  }
 
   /** Changes the parts that are named and keeps the others. */
   private fun edit(

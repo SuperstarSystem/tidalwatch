@@ -14,9 +14,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -25,17 +27,17 @@ import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
 import dev.alinanova.tidalwatch.core.predict.factOfDay
 import dev.alinanova.tidalwatch.ui.common.BUTTON_HEIGHT
-import dev.alinanova.tidalwatch.ui.common.ButtonRow
-import dev.alinanova.tidalwatch.ui.common.ChipRow
-import dev.alinanova.tidalwatch.ui.common.FlowChips
-import dev.alinanova.tidalwatch.ui.common.PlainChip
-import dev.alinanova.tidalwatch.ui.common.SymptomChip
+import dev.alinanova.tidalwatch.ui.common.FlowSlider
 import dev.alinanova.tidalwatch.ui.common.TidalOutlinedButton
+import dev.alinanova.tidalwatch.ui.common.listedWords
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
 import dev.alinanova.tidalwatch.words.flowLabel
 import dev.alinanova.tidalwatch.words.sharkFacts
 import dev.alinanova.tidalwatch.words.symptomLabel
 import java.time.LocalDate
+
+/** The column inside Home's scroll, for the test that it fits. */
+internal const val HOME_CONTENT_TAG = "home-content"
 
 /**
  * The web app's `renderHome`. It draws no background, so that the tide shows behind it. [tips] is
@@ -53,7 +55,10 @@ fun HomeScreen(
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.widthIn(max = 640.dp)
+            .fillMaxWidth()
+            .testTag(HOME_CONTENT_TAG)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       // One item, so that the sentences take no room while there are none.
@@ -105,30 +110,19 @@ private fun factOf(today: LocalDate): String {
   return facts.at(factOfDay(today, facts.count))
 }
 
+/** The one main button, for the status, and a smaller way to add a shark week from the past. */
 @Composable
 private fun Buttons(state: HomeState, onEvent: (HomeEvent) -> Unit) {
   val active = (state.status as? HomeStatus.Active)?.started
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    ButtonRow {
-      Button({ onEvent(HomeEvent.StartTapped) }) {
-        Text(stringResource(R.string.button_started))
-      }
-      TidalOutlinedButton(
-          onClick = { active?.let { onEvent(HomeEvent.EndTapped(it)) } },
-          enabled = active != null,
-      ) {
-        Text(stringResource(R.string.button_ended))
-      }
+  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Button(
+        { onEvent(if (active != null) HomeEvent.EndTapped(active) else HomeEvent.StartTapped) },
+        Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+    ) {
+      Text(stringResource(if (active != null) R.string.button_ended else R.string.button_started))
     }
-    ButtonRow {
-      TidalOutlinedButton({ onEvent(HomeEvent.LogTapped(state.today)) }) {
-        val log =
-            if (state.loggedToday) R.string.button_log_today_edit else R.string.button_log_today
-        Text(stringResource(log))
-      }
-      TidalOutlinedButton({ onEvent(HomeEvent.AddEarlierTapped) }) {
-        Text(stringResource(R.string.button_add_earlier))
-      }
+    TextButton({ onEvent(HomeEvent.AddEarlierTapped) }) {
+      Text(stringResource(R.string.button_add_earlier))
     }
   }
 }
@@ -147,18 +141,32 @@ private fun QuickCardView(state: HomeState, onEvent: (HomeEvent) -> Unit) {
           fontWeight = FontWeight.Bold,
       )
       if (quick.flows) {
-        FlowChips(quick.flow, { onEvent(HomeEvent.FlowTapped(state.today, it)) })
+        FlowSlider(
+            quick.flow,
+            quick.flowCarried,
+            { onEvent(HomeEvent.FlowTapped(state.today, it)) },
+            { onEvent(HomeEvent.KeepFlow(state.today)) },
+        )
       }
-      ChipRow {
-        for (name in quick.symptoms) {
-          SymptomChip(
-              symptomLabel(name),
-              name in quick.selected,
-              { onEvent(HomeEvent.SymptomTapped(state.today, name)) },
-          )
-        }
-        PlainChip(stringResource(R.string.chip_more), { onEvent(HomeEvent.LogTapped(state.today)) })
+      Feeling(quick.selected)
+      TidalOutlinedButton(
+          { onEvent(HomeEvent.LogTapped(state.today)) },
+          Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+      ) {
+        Text(stringResource(R.string.button_add_symptoms))
       }
     }
   }
+}
+
+/** Today's picked symptoms in one line, in their words, or that none is picked yet. */
+@Composable
+private fun Feeling(selected: List<String>) {
+  val line =
+      if (selected.isEmpty()) {
+        stringResource(R.string.home_feeling_none)
+      } else {
+        stringResource(R.string.home_feeling, listedWords(selected.map { symptomLabel(it) }))
+      }
+  Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

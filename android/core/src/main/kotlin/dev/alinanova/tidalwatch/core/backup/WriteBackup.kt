@@ -50,6 +50,7 @@ private fun JsonObjectBuilder.putHistory(history: History) {
             // Also one stored before there was a longest note, so that the file loads without a
             // word.
             put(Keys.NOTE, cutNote(log.note))
+            if (log.carried) put(Keys.CARRIED, true)
           }
         }
   }

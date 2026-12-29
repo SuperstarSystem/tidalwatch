@@ -51,5 +51,5 @@ private val WHOLE_CASES: List<ContractCase<LogRepository>> =
 /** What every [LogRepository] must do. */
 object LogRepositoryContract {
   val cases: List<ContractCase<LogRepository>> =
-      WHOLE_CASES + DAY_CASES + DAY_RULE_CASES + SHARK_WEEK_CASES
+      WHOLE_CASES + DAY_CASES + DAY_RULE_CASES + SHARK_WEEK_CASES + CARRIED_END_CASES
 }
