@@ -98,15 +98,4 @@ class HomeCarriedTest {
 
     assertEquals(CARRIED.copy(carried = false), stored())
   }
-
-  @Test
-  fun `symptoms and the note leave the mark`() = runTest {
-    logs.saveDay(CARRIED)
-    val model = model()
-
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "achy"))
-    model.onEvent(HomeEvent.SymptomTapped(TODAY, "tired"))
-
-    assertEquals(CARRIED.copy(symptoms = listOf("achy")), stored())
-  }
 }

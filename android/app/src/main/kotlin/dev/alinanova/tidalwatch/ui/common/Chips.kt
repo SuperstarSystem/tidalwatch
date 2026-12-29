@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,22 +41,6 @@ fun SymptomChip(
     modifier: Modifier = Modifier,
 ) {
   SelectChip(name, selected, onClick, modifier)
-}
-
-/** A chip that is not selected or not, such as "More…". */
-@Composable
-fun PlainChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-  AssistChip(
-      onClick = onClick,
-      label = { ChipLabel(label) },
-      modifier = modifier.heightIn(min = CHIP_HEIGHT),
-      shape = CHIP_SHAPE,
-      colors =
-          AssistChipDefaults.assistChipColors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              labelColor = MaterialTheme.colorScheme.onSurface,
-          ),
-  )
 }
 
 @Composable

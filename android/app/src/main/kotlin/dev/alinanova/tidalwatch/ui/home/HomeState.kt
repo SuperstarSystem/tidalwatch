@@ -49,14 +49,16 @@ sealed interface HomeStatus {
 /** The latest of the last days with flow that no shark week covers. */
 data class StartCard(val day: LocalDate, val flow: FlowLevel)
 
-/** The quick card. [flows] says whether the flow chips are shown. */
+/** The quick card. [flows] says whether the flow control is shown. */
 data class QuickCard(
     val flows: Boolean,
     val flow: FlowLevel?,
     /** Today's flow was copied from yesterday and the user has not changed or kept it. */
     val flowCarried: Boolean = false,
-    val symptoms: List<String>,
-    val selected: Set<String>,
+    /**
+     * The symptoms picked for today, as they are logged: built-in keys and the user's own names.
+     */
+    val selected: List<String>,
 )
 
 /** The sheet that is open over Home. */

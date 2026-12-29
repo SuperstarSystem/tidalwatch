@@ -93,14 +93,18 @@
     <string name="start_card">You logged %1$s recently. Did shark week start?</string>
     <!-- Button on that card: opens the question whether shark week started. Short. -->
     <string name="button_check">Check</string>
-    <!-- Button on Home. Two buttons share a row and wrap when long, so keep it short. -->
+    <!-- Button on Home, shown while no shark week is being tracked: opens the question of when it started. The one main button, so keep it short. -->
     <string name="button_started">Shark week started</string>
-    <!-- Button on Home, beside "Shark week started". Short. -->
+    <!-- Button on Home, shown instead of "Shark week started" while a shark week is being tracked: opens the question of when it ended. The one main button, so keep it short. -->
     <string name="button_ended">Shark week ended</string>
-    <!-- Button on Home: opens today on the Log screen. Short. -->
-    <string name="button_log_today">Log today</string>
-    <!-- The same button when today already has something logged. Short. -->
-    <string name="button_log_today_edit">Log today (edit)</string>
+    <!-- Button on Home, under the line that lists today's symptoms (home_feeling): opens today on the Log screen, where symptoms are picked. Short. -->
+    <string name="button_add_symptoms">Add symptoms</string>
+    <!-- Badge on Home's status card while a shark week is being tracked. A short phrase, no full stop. It says the app is following along; keep it calm. A small dot beside it pulses slowly. -->
+    <string name="badge_tracking">Tracking shark week</string>
+    <!-- Home, on the quick card: the symptoms picked for today. %1$s is their words as a list, already joined as the language does it ("a, b, c"); each is a symptom word or the user's own word, as it stands. -->
+    <string name="home_feeling">Feeling today: %1$s</string>
+    <!-- Home, on the quick card, in place of home_feeling when no symptom is picked for today. Calm: nothing is missing. -->
+    <string name="home_feeling_none">Nothing picked for today yet.</string>
     <!-- Button on Home and History: adds a past shark week. Short. -->
     <string name="button_add_earlier">Add an earlier one</string>
     <!-- Home, above everything else, when the stored logs were found to be damaged. They are kept elsewhere on the phone and the app has started with none. Shown until "OK". "Load a backup" (button_load_backup) and "Settings" (tab_settings) must match those. -->
@@ -109,8 +113,6 @@
     <string name="quick_title">How\'s today?</string>
     <!-- The same heading during shark week. The wave may move. -->
     <string name="quick_title_active">How\'s the water today? 🌊</string>
-    <!-- The last chip on the quick log card: opens the Log screen. Very short, a chip. Keeps the one ellipsis character. -->
-    <string name="chip_more">More…</string>
     <!-- Bottom of Home. %1$s is the fact of the day, a whole sentence from shark_facts. The shark may move. -->
     <string name="shark_fact">🦈 Shark fact: %1$s</string>
     <!-- Log screen: label of the field that chooses the day. -->

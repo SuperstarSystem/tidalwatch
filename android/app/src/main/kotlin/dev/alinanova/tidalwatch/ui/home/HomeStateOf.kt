@@ -1,12 +1,10 @@
 package dev.alinanova.tidalwatch.ui.home
 
-import dev.alinanova.tidalwatch.core.lists.DEFAULT_SYMPTOMS
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.predict.Prediction
 import dev.alinanova.tidalwatch.core.predict.activeStart
 import dev.alinanova.tidalwatch.core.predict.inHeadsUpWindow
-import dev.alinanova.tidalwatch.core.predict.mostUsedSymptoms
 import dev.alinanova.tidalwatch.core.predict.predict
 import dev.alinanova.tidalwatch.core.predict.recentUncovered
 import dev.alinanova.tidalwatch.core.predict.symptomHints
@@ -20,8 +18,6 @@ private const val LONG_AGO_DAYS = 14
 
 /** The flow chips show when the guess is this near, either way. */
 private const val NEAR_DAYS = 3
-
-private const val QUICK_SYMPTOMS = 6
 
 /** The web app's `renderHome`, without the drawing. [sheetKey] is the open sheet, if any. */
 internal fun homeState(
@@ -91,15 +87,12 @@ private fun quickCardOf(
 ): QuickCard {
   val log = history.logs[today]
   val near = prediction is Prediction.Ok && abs(daysBetween(today, prediction.next)) <= NEAR_DAYS
-  val selected = log?.symptoms.orEmpty()
-  val used = mostUsedSymptoms(history.logs, QUICK_SYMPTOMS, DEFAULT_SYMPTOMS)
   return QuickCard(
       // "none" is a flow that was logged: the row stays.
       flows = active || log?.flow != null || near,
       flow = log?.flow,
       flowCarried = log?.carried == true,
-      symptoms = used + selected.filterNot { it in used },
-      selected = selected.toSet(),
+      selected = log?.symptoms.orEmpty(),
   )
 }
 

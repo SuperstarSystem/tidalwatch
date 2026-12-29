@@ -15,7 +15,6 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import dev.alinanova.tidalwatch.ui.home.HOME_TODAY
-import dev.alinanova.tidalwatch.ui.home.HomeEvent
 import dev.alinanova.tidalwatch.ui.home.HomeHistories
 import dev.alinanova.tidalwatch.ui.home.HomeScreen
 import dev.alinanova.tidalwatch.ui.home.homeState
@@ -74,7 +73,7 @@ class OtherLanguageScreensTest {
   }
 
   @Test
-  fun `Home's chips and hints are in the language, and a tap sends the key`() {
+  fun `Home's hints are in the language`() {
     val state = homeState(HomeHistories.hints, Settings(), HOME_TODAY, null)
     show { HomeScreen(state, { events += it }) }
 
@@ -88,9 +87,6 @@ class OtherLanguageScreensTest {
             useUnmergedTree = true,
         )
         .assertExists()
-    tap("żheadache")
-
-    assertEquals(listOf(HomeEvent.SymptomTapped(HOME_TODAY, "headache")), events)
   }
 
   @Test

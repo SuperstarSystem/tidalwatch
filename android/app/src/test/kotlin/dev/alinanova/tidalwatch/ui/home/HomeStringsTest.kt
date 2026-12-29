@@ -69,4 +69,15 @@ class HomeStringsTest {
         words.getString(R.string.start_card, "light"),
     )
   }
+
+  @Test
+  fun `the badge, the feeling line and the buttons on Home`() {
+    assertEquals("Tracking shark week", words.getString(R.string.badge_tracking))
+    assertEquals(
+        "Feeling today: cramps, tired",
+        words.getString(R.string.home_feeling, "cramps, tired"),
+    )
+    assertEquals("Nothing picked for today yet.", words.getString(R.string.home_feeling_none))
+    assertEquals("Add symptoms", words.getString(R.string.button_add_symptoms))
+  }
 }
