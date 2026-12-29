@@ -95,8 +95,8 @@ internal fun Feelings(state: LogState, onEvent: (LogEvent) -> Unit) {
 
 /**
  * The button that folds a group: its name, how many are picked in it (said in words, and left out
- * at none), and a chevron that tells what a tap does. A screen reader reads it as one button that is
- * expanded or collapsed.
+ * at none), and a chevron that tells what a tap does. A screen reader reads it as one button that
+ * is expanded or collapsed.
  */
 @Composable
 private fun GroupHeader(shown: ShownGroup, open: Boolean, onClick: () -> Unit) {
