@@ -43,6 +43,13 @@ internal fun homeState(
   )
 }
 
+/**
+ * What the status card says for [history] on [today]. Home and the home-screen widget both ask it,
+ * so that the two never say different things.
+ */
+internal fun homeStatus(history: History, today: LocalDate): HomeStatus =
+    statusOf(predict(history.starts), activeStart(history, today), today)
+
 private fun statusOf(prediction: Prediction, active: LocalDate?, today: LocalDate): HomeStatus {
   if (active != null) return HomeStatus.Active(daysBetween(active, today) + 1, active)
   return when (prediction) {

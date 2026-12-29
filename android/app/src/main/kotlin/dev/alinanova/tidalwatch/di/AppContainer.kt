@@ -205,10 +205,13 @@ internal constructor(
   /** Not a child of [scope]: it works on the main thread, which [close] may be holding. */
   private val lockScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
+  /** The lock's files. One store, so that a read from outside the app lock waits for its writes. */
+  internal val lockStore = LockStore(app, lockFiles)
+
   /** The app lock. Screens are given only what it shows. */
   internal val appLock =
       AppLock(
-          LockParts(LockStore(app, lockFiles), pinHasher, biometricGate, clock),
+          LockParts(lockStore, pinHasher, biometricGate, clock),
           lockScope,
           ::deleteEverything,
       )

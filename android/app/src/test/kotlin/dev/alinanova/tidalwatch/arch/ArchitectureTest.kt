@@ -86,9 +86,10 @@ class ArchitectureTest {
 
   @Test
   fun uiDoesNotImportDataKeysTipsRemindOrBackup() {
-    val layers = listOf("data", "keys", "tips", "remind", "backup", "lock")
+    val layers = listOf("data", "keys", "tips", "remind", "backup", "lock", "widget")
     check(
-        rule = "a ui package sees only :core, never data, keys, tips, remind, backup or lock",
+        rule =
+            "a ui package sees only :core, never data, keys, tips, remind, backup, lock or widget",
         names = layers.map { bannedName("$ROOT_PACKAGE.$it") },
     ) {
       it.isUnder("$ROOT_PACKAGE.ui")
