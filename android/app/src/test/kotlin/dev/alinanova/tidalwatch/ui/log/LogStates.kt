@@ -26,6 +26,13 @@ internal object LogStates {
           note = "Slept in and had some tea.",
       )
 
+  /** One symptom picked in each group, so that every group is open. */
+  val everyGroup =
+      typical.copy(
+          symptoms = DEFAULT_SYMPTOMS + "sore knees",
+          selected = setOf("cramps", "tiredness", "anxious", "sore knees"),
+      )
+
   val unkept = typical.copy(noteUnkept = true)
 
   private val own =
@@ -46,7 +53,7 @@ internal object LogStates {
           day = LOG_TODAY.minusDays(3),
           flow = FlowLevel.HEAVY,
           symptoms = DEFAULT_SYMPTOMS + own,
-          selected = setOf("cramps", "headache", "sore knees", own[2], own[3]),
+          selected = setOf("cramps", "headache", "anxious", "sore knees", own[2], own[3]),
           note =
               "Woke up early and went back to bed for a while.\n" +
                   "A warm bath helped more than anything else did.\n\n" +

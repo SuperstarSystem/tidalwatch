@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -94,6 +96,9 @@ class LogScreenTest {
 
   private fun node(text: String) = compose.onNodeWithText(text)
 
+  /** "Your own" starts closed when nothing is picked in it, with its field. */
+  private fun openOwn() = node("Your own").performClick()
+
   private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
 
   private fun textOf(label: String) =
@@ -102,6 +107,7 @@ class LogScreenTest {
   @Test
   fun `each field is read with its label and its hint`() {
     show()
+    openOwn()
 
     field(ADD_FIELD).assertTextContains("e.g. sore knees")
     field(NOTE_FIELD).assertTextContains("Anything you want to remember")
@@ -138,9 +144,136 @@ class LogScreenTest {
     )
   }
 
+  private fun top(text: String) = node(text).fetchSemanticsNode().boundsInRoot.top
+
+  @Test
+  fun `the groups show their names, and the count of what is picked in each`() {
+    show(LogStates.everyGroup.copy(selected = setOf("cramps", "headache", "tiredness")))
+
+    compose.onNode(hasText("Body") and hasText("2 picked")).assertExists()
+    compose.onNode(hasText("Energy and sleep") and hasText("1 picked")).assertExists()
+    node("Mood and mind").assertTextEquals("Mood and mind")
+    node("Your own").assertTextEquals("Your own")
+    assertTrue(top("Body") < top("Mood and mind") && top("Mood and mind") < top("Your own"))
+  }
+
+  @Test
+  fun `a group with something picked starts open and the others start closed`() {
+    show(LogStates.typical)
+
+    node("cramps").assertExists()
+    node("tiredness").assertExists()
+    node("low mood").assertDoesNotExist()
+    node(ADD_FIELD).assertDoesNotExist()
+  }
+
+  @Test
+  fun `a tap on a header folds and unfolds its group`() {
+    show(LogStates.typical)
+
+    node("Body").performClick()
+    node("cramps").assertDoesNotExist()
+    node("Body").performClick()
+    node("cramps").assertIsSelected()
+    node("Mood and mind").performClick()
+    node("low mood").assertIsNotSelected()
+    assertEquals(emptyList<LogEvent>(), events)
+  }
+
+  @Test
+  fun `a chip in a group toggles its symptom`() {
+    show(LogStates.typical)
+    node("Mood and mind").performClick()
+
+    node("anxious").performClick()
+
+    assertEquals(listOf(LogEvent.SymptomTapped(LOG_TODAY, "anxious")), events)
+  }
+
+  @Test
+  fun `Add your own and the user's own names are in Your own, after the other groups`() {
+    show(LogStates.everyGroup)
+
+    node("sore knees").assertIsSelected()
+    node("sore knees").performClick()
+    field(ADD_FIELD).assertExists()
+    assertTrue(top("Your own") < top("sore knees"))
+    assertTrue(top("sore knees") < top(ADD_FIELD))
+    assertTrue(top("Energy and sleep") < top("Your own"))
+    assertEquals(listOf(LogEvent.SymptomTapped(LOG_TODAY, "sore knees")), events)
+  }
+
+  @Test
+  fun `an old own name that is in no group shows under Your own`() {
+    show(
+        LogStates.empty.copy(
+            symptoms = LogStates.empty.symptoms + "old word",
+            selected = setOf("old word"),
+        )
+    )
+
+    node("old word").assertIsSelected()
+    assertTrue(top("Your own") < top("old word"))
+    node("Body").assertTextEquals("Body")
+    node("cramps").assertDoesNotExist()
+  }
+
+  @Test
+  fun `what is open and closed comes back after a restore, picked or not`() {
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.typical, {}, {}) }
+    }
+    // One opened with nothing picked in it, one closed that has picks.
+    node("Mood and mind").performClick()
+    node("Body").performClick()
+
+    restoration.emulateSavedInstanceStateRestore()
+
+    node("low mood").assertExists()
+    node("cramps").assertDoesNotExist()
+    node("tiredness").assertExists()
+  }
+
+  @Test
+  fun `another day starts again from what is picked on it`() {
+    show(LogStates.typical)
+    node("Mood and mind").performClick()
+
+    state = state.copy(day = LOG_TODAY.minusDays(1), selected = setOf("anxious"))
+    compose.waitForIdle()
+
+    node("low mood").assertExists()
+    node("cramps").assertDoesNotExist()
+    node("tiredness").assertDoesNotExist()
+  }
+
+  @Test
+  fun `a header is a button that says whether it is expanded, and the count in words`() {
+    show(LogStates.typical)
+
+    val open = node("Body").fetchSemanticsNode().config
+    val closed = node("Mood and mind").fetchSemanticsNode().config
+
+    assertEquals(Role.Button, open[SemanticsProperties.Role])
+    assertEquals("Expanded", open[SemanticsProperties.StateDescription])
+    assertEquals("Collapsed", closed[SemanticsProperties.StateDescription])
+    assertEquals(
+        listOf("Body", "1 picked"),
+        open[SemanticsProperties.Text].map { it.text },
+    )
+    assertEquals(listOf("Mood and mind"), closed[SemanticsProperties.Text].map { it.text })
+    node("Body").performClick()
+    assertEquals(
+        "Collapsed",
+        node("Body").fetchSemanticsNode().config[SemanticsProperties.StateDescription],
+    )
+  }
+
   @Test
   fun `Add and the keyboard's Done both add and empty the field`() {
     show()
+    openOwn()
 
     field(ADD_FIELD).performTextInput(" sore knees ")
     node("Add").performClick()
@@ -161,6 +294,7 @@ class LogScreenTest {
   @Test
   fun `spaces alone add nothing`() {
     show()
+    openOwn()
 
     field(ADD_FIELD).performTextInput("  ")
     node("Add").performClick()
@@ -176,6 +310,7 @@ class LogScreenTest {
   @Test
   fun `Add stands beside its field when both fit`() {
     show()
+    openOwn()
 
     val (own, add) = addBounds()
 
@@ -187,6 +322,7 @@ class LogScreenTest {
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun `Add goes under its field, as wide as it, when the hint would not fit beside it`() {
     show()
+    openOwn()
 
     val (own, add) = addBounds()
 
@@ -200,6 +336,7 @@ class LogScreenTest {
     restoration.setContent {
       TidalTheme(ThemeName.CLASSIC) { LogScreen(LogStates.empty, {}, {}) }
     }
+    openOwn()
     field(ADD_FIELD).performTextInput("sore kn")
 
     restoration.emulateSavedInstanceStateRestore()
@@ -382,6 +519,7 @@ class LogScreenTest {
   fun `a longer stored note is all there, and looking at it sends nothing`() {
     val long = "a".repeat(10_005)
     show(LogStates.empty.copy(note = long))
+    openOwn()
 
     field(NOTE_FIELD).performClick()
     field(ADD_FIELD).performClick()
@@ -411,6 +549,7 @@ class LogScreenTest {
   @Test
   fun `leaving the note field saves it`() {
     show()
+    openOwn()
 
     field(NOTE_FIELD).performTextInput("tea")
     field(ADD_FIELD).performClick()

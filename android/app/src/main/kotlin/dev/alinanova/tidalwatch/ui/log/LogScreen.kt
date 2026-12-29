@@ -22,17 +22,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.alinanova.tidalwatch.R
-import dev.alinanova.tidalwatch.ui.common.AddYourOwn
-import dev.alinanova.tidalwatch.ui.common.ChipRow
 import dev.alinanova.tidalwatch.ui.common.DateField
 import dev.alinanova.tidalwatch.ui.common.Days
 import dev.alinanova.tidalwatch.ui.common.FieldLabel
-import dev.alinanova.tidalwatch.ui.common.FieldLook
 import dev.alinanova.tidalwatch.ui.common.FlowSlider
 import dev.alinanova.tidalwatch.ui.common.StartedSheet
-import dev.alinanova.tidalwatch.ui.common.SymptomChip
 import dev.alinanova.tidalwatch.ui.theme.TidalCard
-import dev.alinanova.tidalwatch.words.symptomLabel
 import java.time.LocalDate
 
 /** The web app's `renderLog`. It draws no background, so that the tide shows behind it. */
@@ -61,13 +56,6 @@ fun LogScreen(
         )
         FlowSection(state, onEvent)
         Feelings(state, onEvent)
-        AddYourOwn(
-            FieldLook(
-                stringResource(R.string.log_add_own),
-                stringResource(R.string.log_add_hint),
-            ),
-            { onEvent(LogEvent.SymptomAdded(state.day, it)) },
-        )
         NoteField(state, onEvent, noteLine)
         Saved(state.noteUnkept, noteLine.lineModifier)
       }
@@ -105,21 +93,5 @@ private fun FlowSection(state: LogState, onEvent: (LogEvent) -> Unit) {
         { onEvent(LogEvent.FlowTapped(state.day, it)) },
         { onEvent(LogEvent.KeepFlow(state.day)) },
     )
-  }
-}
-
-@Composable
-private fun Feelings(state: LogState, onEvent: (LogEvent) -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    FieldLabel(stringResource(R.string.log_feels))
-    ChipRow {
-      for (name in state.symptoms) {
-        SymptomChip(
-            symptomLabel(name),
-            name in state.selected,
-            { onEvent(LogEvent.SymptomTapped(state.day, name)) },
-        )
-      }
-    }
   }
 }

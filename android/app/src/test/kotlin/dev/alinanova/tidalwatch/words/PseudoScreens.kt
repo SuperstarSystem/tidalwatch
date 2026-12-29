@@ -193,7 +193,9 @@ private fun PostedNotification() {
 internal val PICTURED =
     listOf(
         PseudoScreen("home", 1500, 4000) { Home() },
-        PseudoScreen("log", 1400, 2600) { Shell(Tab.LOG) { LogScreen(LogStates.typical, {}, {}) } },
+        PseudoScreen("log", 1700, 3400) {
+          Shell(Tab.LOG) { LogScreen(LogStates.everyGroup, {}, {}) }
+        },
         PseudoScreen("history", 1300, 3200) {
           Shell(Tab.HISTORY) { HistoryScreen(historyStateOf(HistoryMonths.typical), {}) }
         },

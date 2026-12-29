@@ -133,6 +133,27 @@
     <string name="flow_heavier">Heavier</string>
     <!-- Log screen: heading over the symptom chips. -->
     <string name="log_feels">How it feels</string>
+    <!-- Log screen: name of a folding group of symptoms in the body, such as cramps and headache. A button that opens and closes the group. Short. -->
+    <string name="log_group_body">Body</string>
+    <!-- Log screen: name of a folding group of symptoms of feelings and thoughts, such as low mood and anxious. Short. -->
+    <string name="log_group_mood">Mood and mind</string>
+    <!-- Log screen: name of a folding group of symptoms of energy and sleep, such as tiredness and trouble sleeping. Short. -->
+    <string name="log_group_energy">Energy and sleep</string>
+    <!-- Log screen: name of the folding group that holds the words the user added, and the field to add one. Short. -->
+    <string name="log_group_own">Your own</string>
+    <!-- Log screen, on the button of a group, after its name: how many symptoms are picked in it. %1$d is that number, at least 1. Read aloud with the name, as "Body, 2 picked". Short. -->
+    <plurals name="log_group_picked">
+        <item quantity="one">%1$d picked</item>
+        <item quantity="other">%1$d picked</item>
+    </plurals>
+    <!-- Read aloud by a screen reader as the state of a group's button when the symptoms of the group are shown. One word. -->
+    <string name="log_group_expanded">Expanded</string>
+    <!-- Read aloud by a screen reader as the state of a group's button when the symptoms of the group are hidden. One word. -->
+    <string name="log_group_collapsed">Collapsed</string>
+    <!-- The mark at the end of a group's button when the group is open: an arrow that points up. A symbol: not translated. -->
+    <string name="log_group_mark_open" translatable="false">▴</string>
+    <!-- The same when the group is closed: an arrow that points down. A symbol: not translated. -->
+    <string name="log_group_mark_closed" translatable="false">▾</string>
     <!-- Log screen: label of the field for a word of one's own. -->
     <string name="log_add_own">Add your own</string>
     <!-- Example text inside that field while it is empty. A short, everyday example. -->
