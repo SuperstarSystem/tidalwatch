@@ -2,6 +2,7 @@ package dev.alinanova.tidalwatch.remind
 
 import android.content.Context
 import androidx.work.WorkManager
+import dev.alinanova.tidalwatch.carry.CarryFlow
 import dev.alinanova.tidalwatch.core.repo.LogRepository
 import dev.alinanova.tidalwatch.core.repo.SettingsRepository
 import dev.alinanova.tidalwatch.ui.common.Writes
@@ -30,6 +31,7 @@ class ReminderSources(
 class Reminders(
     context: Context,
     logs: LogRepository,
+    carry: CarryFlow,
     settings: SettingsRepository,
     writes: Writes,
     private val scope: CoroutineScope,
@@ -38,7 +40,7 @@ class Reminders(
   val notifier = AndroidNotifier(context)
   val check =
       ReminderCheck(
-          ReminderData(logs, settings),
+          ReminderData(logs, settings, carry),
           sources.showThrough(notifier),
           ReminderTexts(context),
           writes,

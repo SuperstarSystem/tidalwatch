@@ -41,6 +41,9 @@ internal object Keys {
   const val LAST_NOTIFIED = "lastNotified"
   const val CHECKIN = "checkin"
   const val LAST_CHECKIN = "lastCheckin"
+
+  /** Only in the settings file on the phone, never in a backup. */
+  const val LAST_CARRY = "lastCarry"
   const val GEAR = "gear"
   const val CUSTOM_GEAR = "customGear"
   const val CUSTOM_SYMPTOMS = "customSymptoms"

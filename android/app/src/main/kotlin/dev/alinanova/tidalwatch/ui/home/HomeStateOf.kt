@@ -97,6 +97,7 @@ private fun quickCardOf(
       // "none" is a flow that was logged: the row stays.
       flows = active || log?.flow != null || near,
       flow = log?.flow,
+      flowCarried = log?.carried == true,
       symptoms = used + selected.filterNot { it in used },
       selected = selected.toSet(),
   )

@@ -1,5 +1,6 @@
 package dev.alinanova.tidalwatch.remind
 
+import dev.alinanova.tidalwatch.carry.CarryFlow
 import dev.alinanova.tidalwatch.core.lists.pick
 import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.Settings
@@ -20,7 +21,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 
 /** What a check reads, and where it records what it showed. */
-class ReminderData(val logs: LogRepository, val settings: SettingsRepository)
+class ReminderData(
+    val logs: LogRepository,
+    val settings: SettingsRepository,
+    val carry: CarryFlow,
+)
 
 /**
  * Decides on the reminders that are due, shows them and records them. The web app's `runChecks`.
@@ -49,7 +54,10 @@ class ReminderCheck(
   }
 
   private suspend fun check(parts: Set<Part>) {
-    val read = Read(data.logs.read(), data.settings.settings.first(), now())
+    val now = now()
+    // On its own: a failure of the copy must not keep the reminders from their check.
+    quietly { data.carry.carry(now.toLocalDate()) }
+    val read = Read(data.logs.read(), data.settings.settings.first(), now)
     // In this order, and each on its own: what one fails with must not keep the other from running.
     if (Part.HEADS_UP in parts) quietly { headsUp(read) }
     if (Part.CHECK_IN in parts) quietly { checkIn(read) }

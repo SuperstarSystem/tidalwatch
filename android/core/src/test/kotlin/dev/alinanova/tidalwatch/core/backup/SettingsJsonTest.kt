@@ -6,9 +6,13 @@ import dev.alinanova.tidalwatch.core.model.SANE_MODEL_IDS
 import dev.alinanova.tidalwatch.core.model.Settings
 import dev.alinanova.tidalwatch.core.model.ThemeName
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Every setting away from its default. */
@@ -27,6 +31,7 @@ private val EVERY =
         tipsOnOpen = true,
         theme = ThemeName.KELP,
         tide = false,
+        lastCarry = day("2026-03-02"),
     )
 
 class SettingsJsonTest {
@@ -47,11 +52,34 @@ class SettingsJsonTest {
   @Test
   fun itIsTheSettingsObjectOfABackup() {
     val backup = writeBackup(BackupData(History(), EVERY), day("2026-03-01"))
+    val inBackup = Json.parseToJsonElement(backup).jsonObject["settings"]!!.jsonObject
 
     assertEquals(
-        Json.parseToJsonElement(backup).jsonObject["settings"],
-        Json.parseToJsonElement(settingsToJson(EVERY)),
+        inBackup,
+        JsonObject(Json.parseToJsonElement(settingsToJson(EVERY)).jsonObject - "lastCarry"),
     )
+  }
+
+  @Test
+  fun theDayOfTheLastCarryIsInTheFileAndNotInABackup() {
+    val backup = writeBackup(BackupData(History(), EVERY), day("2026-03-01"))
+
+    assertFalse(backup.contains("lastCarry"))
+    assertFalse(backup.contains("2026-03-02"))
+    assertTrue(settingsToJson(EVERY).contains("\"lastCarry\":\"2026-03-02\""))
+  }
+
+  @Test
+  fun aBackupThatNamesTheDayOfTheLastCarryIsNotBelieved() {
+    val text = writeBackup(BackupData(History(), Settings()), day("2026-03-01"))
+    val parsed = Json.parseToJsonElement(text).jsonObject
+    val settings = parsed["settings"]!!.jsonObject + ("lastCarry" to JsonPrimitive("2026-03-02"))
+    val sneaky = JsonObject(parsed + ("settings" to JsonObject(settings))).toString()
+    assertNotEquals(text, sneaky)
+
+    val read = readBackup(sneaky)
+
+    assertEquals(null, (read as BackupRead.Ok).data.settings.lastCarry)
   }
 
   @Test

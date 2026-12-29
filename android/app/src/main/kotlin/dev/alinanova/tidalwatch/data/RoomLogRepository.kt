@@ -9,6 +9,8 @@ import dev.alinanova.tidalwatch.core.model.History
 import dev.alinanova.tidalwatch.core.model.SharkWeek
 import dev.alinanova.tidalwatch.core.model.asKept
 import dev.alinanova.tidalwatch.core.repo.LogRepository
+import dev.alinanova.tidalwatch.core.repo.carriedAfterEnd
+import dev.alinanova.tidalwatch.core.repo.withoutCarriedFlow
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -85,16 +87,7 @@ internal class RoomLogRepository(private val databases: CurrentDatabase) : LogRe
   override suspend fun saveDay(log: DayLog) = updateDay(log.date) { log }
 
   override suspend fun updateDay(date: LocalDate, change: (DayLog?) -> DayLog?) = write {
-    val next = change(readDay(date))
-    require(next == null || next.date == date) { "A changed day must keep its date" }
-    val kept = next?.asKept()
-    if (kept == null) {
-      dayLogDao().delete(date)
-    } else {
-      dayLogDao().upsert(kept.toEntity())
-      daySymptomDao().delete(date)
-      daySymptomDao().insert(kept.toSymptomEntities())
-    }
+    changeDay(date, change)
   }
 
   override suspend fun clearDay(date: LocalDate) = write { dayLogDao().delete(date) }
@@ -105,6 +98,7 @@ internal class RoomLogRepository(private val databases: CurrentDatabase) : LogRe
 
   override suspend fun setEnd(start: LocalDate, end: LocalDate?) = write {
     sharkWeekDao().setEnd(start, end)
+    if (end != null && sharkWeekDao().all().any { it.start == start }) dropCarriedAfter(start, end)
   }
 
   override suspend fun changeSharkWeek(
@@ -114,6 +108,7 @@ internal class RoomLogRepository(private val databases: CurrentDatabase) : LogRe
   ) = write {
     if (oldStart != null) sharkWeekDao().delete(oldStart)
     sharkWeekDao().upsert(SharkWeekEntity(newStart, end))
+    if (end != null) dropCarriedAfter(newStart, end)
   }
 
   override suspend fun removeSharkWeek(start: LocalDate) = write {
@@ -224,6 +219,34 @@ private suspend fun AppDatabase.readHistory(): History = withReadTransaction {
       logs = dayLogDao().all().associate { it.date to it.toDayLog(symptoms[it.date].orEmpty()) },
       notStart = notStartDao().all().mapTo(mutableSetOf()) { it.date },
   )
+}
+
+/**
+ * [DayLogDao] and [DaySymptomDao] keep [change]'s result for [date]. Call it inside a transaction.
+ */
+private suspend fun AppDatabase.changeDay(date: LocalDate, change: (DayLog?) -> DayLog?) {
+  val next = change(readDay(date))
+  require(next == null || next.date == date) { "A changed day must keep its date" }
+  val kept = next?.asKept()
+  if (kept == null) {
+    dayLogDao().delete(date)
+  } else {
+    dayLogDao().upsert(kept.toEntity())
+    daySymptomDao().delete(date)
+    daySymptomDao().insert(kept.toSymptomEntities())
+  }
+}
+
+/**
+ * Takes the flow off the days that the end [end] of the shark week that starts on [start] leaves
+ * carried (see [carriedAfterEnd]). Call it inside a transaction.
+ */
+private suspend fun AppDatabase.dropCarriedAfter(start: LocalDate, end: LocalDate) {
+  val others = sharkWeekDao().all().filter { it.start != start }.map { SharkWeek(it.start, it.end) }
+  val carried = dayLogDao().all().filter { it.carried && it.date > end }
+  for (day in carriedAfterEnd(carried.map { it.toDayLog(emptyList()) }, others, end)) {
+    changeDay(day.date) { it?.withoutCarriedFlow() }
+  }
 }
 
 /** The log of [date], null when the day is not logged. Call it inside a transaction. */

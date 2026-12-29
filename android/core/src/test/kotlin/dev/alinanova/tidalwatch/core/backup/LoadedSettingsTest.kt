@@ -39,4 +39,12 @@ class LoadedSettingsTest {
 
     assertEquals(file, loadedSettings(file, phone))
   }
+
+  @Test
+  fun `the day of the last carry is the phone's`() {
+    val phone = Settings(lastCarry = late)
+
+    assertEquals(late, loadedSettings(Settings(), phone).lastCarry)
+    assertEquals(null, loadedSettings(Settings(lastCarry = early), Settings()).lastCarry)
+  }
 }

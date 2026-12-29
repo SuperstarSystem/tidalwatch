@@ -53,6 +53,8 @@ data class StartCard(val day: LocalDate, val flow: FlowLevel)
 data class QuickCard(
     val flows: Boolean,
     val flow: FlowLevel?,
+    /** Today's flow was copied from yesterday and the user has not changed or kept it. */
+    val flowCarried: Boolean = false,
     val symptoms: List<String>,
     val selected: Set<String>,
 )

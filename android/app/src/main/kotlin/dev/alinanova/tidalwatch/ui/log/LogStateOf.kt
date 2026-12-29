@@ -24,6 +24,7 @@ internal fun logState(
       day = days.shown,
       today = days.today,
       flow = log?.flow,
+      flowCarried = log?.carried == true,
       symptoms = DEFAULT_SYMPTOMS + chosen.customSymptoms,
       selected = log?.symptoms.orEmpty().toSet(),
       note = draft?.text ?: log?.note.orEmpty(),

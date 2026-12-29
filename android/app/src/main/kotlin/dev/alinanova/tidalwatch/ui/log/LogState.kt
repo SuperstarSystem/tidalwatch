@@ -10,6 +10,8 @@ data class LogState(
     val day: LocalDate,
     val today: LocalDate,
     val flow: FlowLevel?,
+    /** The day's flow was copied from yesterday and the user has not changed or kept it. */
+    val flowCarried: Boolean = false,
     /** The chips of "How it feels": the built-in symptoms, then the user's own. */
     val symptoms: List<String>,
     val selected: Set<String>,

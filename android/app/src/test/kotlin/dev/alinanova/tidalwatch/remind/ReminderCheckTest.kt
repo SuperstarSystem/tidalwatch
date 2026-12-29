@@ -1,6 +1,7 @@
 package dev.alinanova.tidalwatch.remind
 
 import dev.alinanova.tidalwatch.R
+import dev.alinanova.tidalwatch.carry.CarryFlow
 import dev.alinanova.tidalwatch.core.model.CheckinMode
 import dev.alinanova.tidalwatch.core.model.DayLog
 import dev.alinanova.tidalwatch.core.model.FlowLevel
@@ -114,7 +115,7 @@ class ReminderCheckTest {
 
   private fun TestScope.check(writes: Writes = Writes(queueScope())) =
       ReminderCheck(
-          ReminderData(logs, settings),
+          ReminderData(logs, settings, CarryFlow(logs, settings)),
           notifier,
           TEXTS,
           writes,
@@ -217,6 +218,22 @@ class ReminderCheckTest {
 
     assertEquals(emptyList<Part>(), kinds())
     assertEquals(SOMETIMES, kept())
+  }
+
+  @Test
+  fun `the check carries yesterday's flow in its own write and still checks in`() = runTest {
+    val yesterday = TODAY.minusDays(1)
+    val flowed = DayLog(yesterday, FlowLevel.MEDIUM, emptyList(), "")
+    given(History(ACTIVE.sharkWeeks, mapOf(yesterday to flowed)), SOMETIMES)
+
+    // A carry that queued itself again would wait for the write it is in, and never end.
+    check().run()
+
+    val carried = DayLog(TODAY, FlowLevel.MEDIUM, emptyList(), "", carried = true)
+    assertEquals(carried, logs.read().logs[TODAY])
+    // The copy is not a look at the day, so the user is still asked.
+    assertEquals(listOf(Part.CHECK_IN), kinds())
+    assertEquals(SOMETIMES.copy(lastCheckin = TODAY, lastCarry = TODAY), kept())
   }
 
   @Test

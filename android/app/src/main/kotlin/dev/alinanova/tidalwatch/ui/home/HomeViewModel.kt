@@ -12,6 +12,7 @@ import dev.alinanova.tidalwatch.ui.common.Splashes
 import dev.alinanova.tidalwatch.ui.common.Writes
 import dev.alinanova.tidalwatch.ui.common.afterTap
 import dev.alinanova.tidalwatch.ui.common.answerStarted
+import dev.alinanova.tidalwatch.ui.common.keepFlow
 import dev.alinanova.tidalwatch.ui.common.readOrNull
 import dev.alinanova.tidalwatch.ui.common.startedQuestion
 import dev.alinanova.tidalwatch.ui.common.toggleFlow
@@ -60,6 +61,7 @@ class HomeViewModel(
       HomeEvent.NotRestoredOkTapped -> notRestored.dismiss()
       is HomeEvent.CheckTapped -> open(startedKey(event.day))
       is HomeEvent.FlowTapped -> tapFlow(event)
+      is HomeEvent.KeepFlow -> writes.write { logs.keepFlow(event.day) }
       is HomeEvent.SymptomTapped -> tapSymptom(event)
       is HomeEvent.InSheet -> if (event.sheet.key == sheetKey.value) inSheet(event)
       // The shell's to act on.

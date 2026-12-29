@@ -13,6 +13,9 @@ sealed interface LogEvent {
 
   data class FlowTapped(val day: LocalDate, val level: FlowLevel) : LogEvent
 
+  /** "Keep it" under a flow that was carried over from yesterday. */
+  data class KeepFlow(val day: LocalDate) : LogEvent
+
   data class SymptomTapped(val day: LocalDate, val name: String) : LogEvent
 
   /** "Add", with what was typed under "Add your own". */

@@ -13,6 +13,9 @@ fun loadedSettings(file: Settings, phone: Settings): Settings =
     file.copy(
         lastNotified = later(file.lastNotified, phone.lastNotified),
         lastCheckin = later(file.lastCheckin, phone.lastCheckin),
+        // Bound to this phone: a backup has none, and a restore must not let a day be carried
+        // twice.
+        lastCarry = phone.lastCarry,
     )
 
 /** No day counts as the earliest. */

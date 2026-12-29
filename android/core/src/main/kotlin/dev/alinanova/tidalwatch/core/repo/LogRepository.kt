@@ -64,6 +64,10 @@ interface LogRepository : LogReads {
    * Gives the shark week that starts on [start] the end [end], or takes its end away when [end] is
    * null. Nothing changes if no shark week starts that day. The end is not checked: for one typed
    * into the range sheet, the caller applies `validEnd` first.
+   *
+   * A new end that is not null also removes, in the same step, the flow of every day after it that
+   * is still marked carried (see [carriedAfterEnd]): such a flow was copied by the app, and nobody
+   * logged it. A day left with nothing is dropped; one with symptoms or a note keeps them.
    */
   suspend fun setEnd(start: LocalDate, end: LocalDate?)
 
@@ -72,7 +76,8 @@ interface LogRepository : LogReads {
    * from [newStart] to [end] is put in its place. If another shark week already starts on
    * [newStart], its end is replaced with [end], also when [end] is null. A null [oldStart] adds an
    * earlier shark week with its end; an [oldStart] that no shark week has only adds. The end is not
-   * checked, as in [setEnd]. Day logs and not-a-start answers stay as they are.
+   * checked, as in [setEnd]. Not-a-start answers stay as they are, and so do day logs, except that
+   * an [end] that is not null removes the carried flow of the days after it, as [setEnd] does.
    */
   suspend fun changeSharkWeek(oldStart: LocalDate?, newStart: LocalDate, end: LocalDate?)
 

@@ -10,6 +10,8 @@ import dev.alinanova.tidalwatch.backup.BackupPrefs
 import dev.alinanova.tidalwatch.backup.Backups
 import dev.alinanova.tidalwatch.backup.UserData
 import dev.alinanova.tidalwatch.backup.bootCount
+import dev.alinanova.tidalwatch.carry.CarryFlow
+import dev.alinanova.tidalwatch.carry.CarryWatch
 import dev.alinanova.tidalwatch.core.lock.BiometricGate
 import dev.alinanova.tidalwatch.core.lock.Moment
 import dev.alinanova.tidalwatch.core.lock.PinHasher
@@ -113,6 +115,9 @@ internal constructor(
 
   val writes = Writes(scope, failures) { setAside.moves }
 
+  /** Copies yesterday's flow into today. Its callers queue it themselves: see [CarryFlow]. */
+  val carryFlow = CarryFlow(logs, settings)
+
   /** The logs as the screens watch them: a read that fails is said, and does not end the app. */
   internal val screenLogs: LogRepository = logs.tellingUnread(failures, writes.done)
 
@@ -195,7 +200,7 @@ internal constructor(
   val modelChoices: Flow<ModelChoices> = models.choices
 
   /** The daily job, the check and what shows a notification. */
-  val reminders = Reminders(app, logs, settings, writes, scope, reminderSources)
+  val reminders = Reminders(app, logs, carryFlow, settings, writes, scope, reminderSources)
 
   /** Not a child of [scope]: it works on the main thread, which [close] may be holding. */
   private val lockScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -233,6 +238,10 @@ internal constructor(
   /** True when a delete that was cut short could not be finished. */
   @Volatile private var deleteFailed = false
 
+  /** Started once the app has been opened, as [CarryWatch] says. */
+  private val carryWatch: CarryWatch =
+      CarryWatch(carryFlow, today, writes, { finishCutShortDelete() }, scope)
+
   private val opening =
       Opening(
           scope,
@@ -240,6 +249,8 @@ internal constructor(
           show = { lockScope.launch { appLock.start(deleteFailed) } },
       ) {
         reminders.onOpened()
+        // Not behind the lock: it writes no screen, and the reminder check does the same.
+        carryWatch.start()
         // Today's tips are shown, so they are asked for only once the app is open.
         lockScope.launch { appLock.whenOpen(tips::onOpened) }
       }
@@ -274,7 +285,7 @@ internal constructor(
   val openModelChooser: () -> Unit = models::open
 
   /** Finishes, once for the process, a delete that the process died in. */
-  suspend fun finishCutShortDelete() = opening.finishFirst()
+  suspend fun finishCutShortDelete(): Unit = opening.finishFirst()
 
   /** See [Opening]. The application calls this once; nothing happens until the app is in front. */
   internal fun followTheFront(

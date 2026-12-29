@@ -25,6 +25,9 @@ sealed interface HomeEvent {
 
   data class FlowTapped(val day: LocalDate, val level: FlowLevel) : HomeEvent
 
+  /** "Keep it" under a flow that was carried over from yesterday. */
+  data class KeepFlow(val day: LocalDate) : HomeEvent
+
   data class SymptomTapped(val day: LocalDate, val name: String) : HomeEvent
 
   /**
