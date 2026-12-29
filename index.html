@@ -832,17 +832,14 @@ function renderHome() {
   const quick = `<div class="card" id="quick"><h2>${act ? "How's the water today? 🌊" : "How's today?"}</h2>
     ${flowSliderHtml(tl.flow || '')}
     <div class="sub">${tsyms.length ? 'Feeling today: ' + esc(tsyms.join(', ')) : 'No symptoms logged today.'}</div>
-    <button id="qMore" style="width:100%;margin-top:10px">${tsyms.length ? 'Change symptoms' : 'Add symptoms'}</button></div>`;
-  const todayLog = S.logs[today], unc = act ? null : recentUncovered(today);
+    <div class="row" style="margin-top:10px"><button id="qMore">${tsyms.length ? 'Change symptoms' : 'Add symptoms'}</button>
+      <button id="bPast">Add an earlier one</button></div></div>`;
+  const unc = act ? null : recentUncovered(today);
   $('view').innerHTML = `
     <div class="card">${act ? '<div class="tracking"><i></i>Tracking shark week</div>' : ''}<div class="status">${esc(status)}</div><div class="sub">${esc(sub)}</div>${hint}${banner}</div>
     ${unc ? `<div class="card"><div>You logged ${esc(S.logs[unc].flow)} recently. Did shark week start?</div>
       <button id="bUnc" class="primary" style="width:100%;margin-top:10px">Check</button></div>` : ''}
     ${act ? '<button class="primary big" id="bEnd">Shark week ended</button>' : '<button class="primary big" id="bStart">Shark week started</button>'}
-    <div class="row" style="margin-top:10px">
-      <button id="bLog">Log today${todayLog ? ' (edit)' : ''}</button>
-      <button id="bPast">Add an earlier one</button>
-    </div>
     ${quick}
     ${S.settings.apiKey ? `<div class="card"><h2>Tips</h2>
       <label style="display:flex;gap:10px;align-items:center;margin:0 0 10px"><input type="checkbox" id="tipNotes" ${S.settings.includeNotes ? 'checked' : ''} style="width:24px;height:24px"> Include my notes</label>
@@ -862,7 +859,6 @@ function renderHome() {
     if (!d) return;
     S.ends[act] = d; save(); render();
   };
-  $('bLog').onclick = () => { logDate = today; go('log'); };
   $('bPast').onclick = addEarlier;
   wireFlowSlider(f => {
     setFlow(today, f); renderHome();
