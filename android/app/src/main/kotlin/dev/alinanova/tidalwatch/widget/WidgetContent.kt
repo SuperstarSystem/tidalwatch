@@ -121,6 +121,22 @@ internal data class WordsLayout(val reversed: Boolean, val align: TextAlign) {
   }
 }
 
+/**
+ * [text] for a [Text], wrapped in an isolate of the words' direction when that is not the phone's.
+ * The TextView takes its paragraph direction from the phone, so without it a number would lie at
+ * the wrong end of a line of words. Whatever else the line holds stays inside.
+ */
+private fun isolated(context: Context, text: String): String {
+  val wordsRtl = directionOf(context.getString(R.string.tab_home)) == LayoutDirection.Rtl
+  val layout = WordsLayout.of(context)
+  if (!layout.reversed) return text
+  return (if (wordsRtl) RTL_ISOLATE else LTR_ISOLATE) + text + POP_ISOLATE
+}
+
+private const val LTR_ISOLATE = "\u2066"
+private const val RTL_ISOLATE = "\u2067"
+private const val POP_ISOLATE = "\u2069"
+
 private fun openApp(context: Context): Action =
     actionStartActivity(MainActivity.comeForwardIntent(context))
 
@@ -140,11 +156,11 @@ private fun HiddenContent(context: Context) {
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
-        context.getString(R.string.app_name),
+        isolated(context, context.getString(R.string.app_name)),
         style = TextStyle(GlanceTheme.colors.onSurface, 16.sp, FontWeight.Bold),
     )
     Text(
-        context.getString(R.string.widget_open_to_see),
+        isolated(context, context.getString(R.string.widget_open_to_see)),
         style = TextStyle(GlanceTheme.colors.onSurface, 14.sp),
     )
   }
@@ -158,7 +174,7 @@ private fun ShownContent(context: Context, state: WidgetState.Shown, today: Loca
   val words = WordsLayout.of(context)
   Column(cardModifier().padding(start = SIDE, end = SIDE, top = 6.dp, bottom = 6.dp)) {
     Text(
-        StatusWords(context).of(state.status).first,
+        isolated(context, StatusWords(context).of(state.status).first),
         GlanceModifier.fillMaxWidth().padding(horizontal = TEXT_SIDE).clickable(openApp(context)),
         style =
             TextStyle(
@@ -174,7 +190,7 @@ private fun ShownContent(context: Context, state: WidgetState.Shown, today: Loca
       FlowRow(context, state, today, words)
       if (state.carried) {
         Text(
-            context.getString(R.string.widget_carried_line),
+            isolated(context, context.getString(R.string.widget_carried_line)),
             GlanceModifier.fillMaxWidth().padding(horizontal = TEXT_SIDE),
             style = TextStyle(GlanceTheme.colors.onSurfaceVariant, 11.sp, textAlign = words.align),
             maxLines = 1,
@@ -241,7 +257,7 @@ private fun RowScope.FlowTarget(
           contentAlignment = Alignment.Center,
       ) {
         Text(
-            label,
+            isolated(context, label),
             style =
                 TextStyle(
                     color = ink,
@@ -281,8 +297,12 @@ private fun StateButton(context: Context, button: WidgetButton) {
         contentAlignment = Alignment.Center,
     ) {
       Text(
-          context.getString(
-              if (button == WidgetButton.ENDED) R.string.button_ended else R.string.button_started
+          isolated(
+              context,
+              context.getString(
+                  if (button == WidgetButton.ENDED) R.string.button_ended
+                  else R.string.button_started
+              ),
           ),
           style = TextStyle(GlanceTheme.colors.onPrimary, 14.sp, FontWeight.Bold),
           maxLines = 1,
